@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCtx } from "@/lib/runtime";
@@ -13,7 +14,8 @@ export default async function EventPage({ params }: { params: Promise<{ runId: s
   const { runId } = await params;
   if (!/^[0-9a-f-]{36}$/.test(runId)) notFound();
   const ctx = await getCtx();
-  await lazyTick(ctx, runId);
+  // scheduler runs after the response, so pages open instantly
+  after(() => lazyTick(ctx, runId));
   const data = await dashboardData(ctx, runId);
   if (!data) notFound();
   return <DashboardClient runId={runId} initial={JSON.parse(JSON.stringify(data))} />;

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +16,8 @@ export default async function ReportPage({ params }: { params: Promise<{ runId: 
   const { runId } = await params;
   if (!/^[0-9a-f-]{36}$/.test(runId)) notFound();
   const ctx = await getCtx();
-  await lazyTick(ctx, runId);
+  // scheduler runs after the response, so pages open instantly
+  after(() => lazyTick(ctx, runId));
   const [run] = await ctx.db.select().from(events).where(eq(events.runId, runId));
   if (!run) notFound();
   return (
