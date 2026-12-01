@@ -178,7 +178,10 @@ async function main() {
         q.delete([...q].find((x) => /^OTHER:.*onion/.test(x))!);
         q.add("JAIN");
       }
-      for (const x of q) g.has(x) ? tp++ : fp++;
+      for (const x of q) {
+        if (g.has(x)) tp++;
+        else fp++;
+      }
       for (const x of g) if (!q.has(x)) fn++;
     }
   }
