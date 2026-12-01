@@ -63,11 +63,17 @@ Every scenario test ends with the Family A checker (`src/lib/evals/hard.ts`, E-A
 
 ## Results
 
-- **Tests:** 207 Vitest tests + 6 Playwright tests, all green; line coverage ≈ 96% on `src/lib/**`, 100% on `mail/guard`, `engine/allocator`, `report/final`.
-- **Golden scenario TC-X01:** exactly 20 emails in the specified order and timing, report byte-for-byte equal to spec 5.12 — also verified on production.
-- **Family B (real Gemini):** see [`evals/REPORT.md`](evals/REPORT.md).
-- **Family C (200 simulated events):** see [`sim/REPORT.md`](sim/REPORT.md) — 100% exact headcounts, 0 over-counts, 0 Family A violations.
-- **Traceability:** [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) — one row per spec ID with implementing files, tests and status.
+| Gate | Result |
+|---|---|
+| Vitest (one test per spec TC-*, plus rule-level, property, idempotency, History and simulator tests) | **246 passed** |
+| Playwright (landing, upload errors, upload → dashboard, simulation console → report, History search/filters/detail/replay, previews/robots) | **6 passed** |
+| Coverage `src/lib/**` | **96.8 % lines**; 100 % on `mail/guard`, `engine/allocator`, `report/final` |
+| Golden scenario TC-X01 | exactly 20 emails, specified order and timing, report byte-for-byte = spec 5.12 (also on production) |
+| Family A (E-A01..E-A17) | runs after every scenario test, all 200 simulated events and the production database — 0 violations |
+| Family B, real Gemini — [`evals/REPORT.md`](evals/REPORT.md) | 280 replies: intent 99.6 %, explicit-decline recall 100 %, false-ATTENDING 0, opt-out 100 %, allergy recall 100 %, multilingual 100 %, stability 100 %, p95 4.2 s — **all 16 targets met** |
+| Family C — [`sim/REPORT.md`](sim/REPORT.md) | 200 events / 16 k guests: **200/200 exact headcounts**, 0 over-counts, MAE 0.000, report ≤ 60 s after close in 100 % |
+| Lighthouse (landing, production, 2 runs) | Performance 99–100 · Accessibility 100 · Best Practices 100 |
+| Traceability — [`docs/TRACEABILITY.md`](docs/TRACEABILITY.md) | 468 spec IDs; every rule, exception, TC and E-A row ✅ (F-flags that are off by default marked ⬜) |
 
 ## Operations
 
