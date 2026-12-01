@@ -1,5 +1,5 @@
 import { Hero } from "@/components/Hero";
-import { MagneticButton, Reveal } from "@/components/ui";
+import { Reveal } from "@/components/ui";
 
 const steps = [
   {
@@ -36,33 +36,6 @@ export default function Home() {
             </Reveal>
           ))}
         </div>
-      </section>
-      <section className="mx-auto mt-24 max-w-6xl px-6">
-        <Reveal>
-          <div className="panel menu-card relative overflow-hidden rounded-[2rem] px-8 py-12 text-center sm:px-16">
-            <div className="eyebrow">What lands in your inbox</div>
-            <pre className="tnum mx-auto mt-6 inline-block text-left font-mono text-[13px] leading-6 text-ink-soft sm:text-sm">{`[EV-01] Final headcount
-
-G001 | ATTENDING | 2
-G002 | DECLINED | 0
-G003 | WAITLISTED | 0
-G004 | NO_REPLY | 0
-
-Total headcount: 2
-
-Dietary requirements:
-Vegetarian: 1
-None: 1`}</pre>
-            <p className="mx-auto mt-6 max-w-xl text-ink-soft">
-              Exactly one of these per evening. A silent VIP gets a separate escalation, so the call
-              stays yours. The caterer never hears from us — you forward the numbers when you are
-              ready.
-            </p>
-            <div className="mt-8">
-              <MagneticButton href="/upload">Plan an evening</MagneticButton>
-            </div>
-          </div>
-        </Reveal>
       </section>
     </>
   );
