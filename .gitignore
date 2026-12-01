@@ -17,3 +17,6 @@ sim/out/
 .env*
 sim/run.log
 evals/run.log
+
+# course kits with real people (never commit)
+Test_*.xlsx
