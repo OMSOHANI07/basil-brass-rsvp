@@ -14,6 +14,7 @@ import { FileTypeError, parseWorkbook } from "../roster/parser";
 import { formatError, validateRoster, type ValidationError, type ValidationWarning } from "../roster/validator";
 import { audit, events, guests, uploads } from "../store/schema";
 import { sendInvites } from "./scheduler";
+import { maskEmail } from "../history";
 
 export type UploadResponse =
   | {
@@ -26,6 +27,15 @@ export type UploadResponse =
       warnings: ValidationWarning[];
       timeline: { t0: string; reminders: string[]; closeAt: string };
       invitesSent: number;
+      /** F-15 preview (dry run): event details and masked roster. */
+      preview?: {
+        capacity: number;
+        hostEmail: string;
+        gapMin: number;
+        gapDefaulted: boolean;
+        windowMin: number;
+        guests: { guestId: string; name: string; email: string; vip: boolean }[];
+      };
     }
   | {
       ok: false;
@@ -124,6 +134,14 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
       warnings,
       timeline: { t0: tl.t0.toISOString(), reminders: tl.reminders.map((d) => d.toISOString()), closeAt: tl.closeAt.toISOString() },
       invitesSent: 0,
+      preview: {
+        capacity: e.capacity,
+        hostEmail: maskEmail(e.hostEmail),
+        gapMin: e.gapMin,
+        gapDefaulted: e.gapDefaulted,
+        windowMin: e.windowMin,
+        guests: gs.map((g) => ({ guestId: g.guestId, name: g.name, email: maskEmail(g.email), vip: g.vip })),
+      },
     };
   }
 

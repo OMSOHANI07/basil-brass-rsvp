@@ -4,15 +4,16 @@ import ws from "ws";
 import * as schema from "./schema";
 import type { Db } from "./types";
 
-let cached: Promise<Db> | null = null;
+const g = globalThis as unknown as { __bbDb?: Promise<Db> };
 
 /**
  * Production: Neon Postgres via the Pool/WebSocket driver (interactive transactions + advisory locks).
  * Without DATABASE_URL (local dev, CI e2e): PGlite in a local directory with the same migrations.
  */
 export function getDb(): Promise<Db> {
-  if (cached) return cached;
-  cached = (async () => {
+  // One instance per process, shared by every route bundle (PGlite must not open the same directory twice).
+  if (g.__bbDb) return g.__bbDb;
+  g.__bbDb = (async () => {
     const url = process.env.DATABASE_URL;
     if (url) {
       neonConfig.webSocketConstructor = ws;
@@ -23,5 +24,5 @@ export function getDb(): Promise<Db> {
     const { db } = await createPgliteDb(process.env.PGLITE_DIR ?? ".pglite");
     return db;
   })();
-  return cached;
+  return g.__bbDb;
 }
