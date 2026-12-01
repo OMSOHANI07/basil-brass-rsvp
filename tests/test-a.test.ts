@@ -91,6 +91,12 @@ describe("Course test kit: Test A - Full event (EV-21)", () => {
     }
     // nothing to G006 after he opted out, nothing to G008 after he declined, caterer never contacted
     expect(out.filter((o) => o.toAddr.includes("caterer"))).toEqual([]);
+    // H-04: History counts each affected party once (G005, G006 waitlisted; G004 partly seated)
+    const { listHistory } = await import("@/lib/history");
+    const card = (await listHistory(s.db)).items.find((c) => c.status === "CLOSED")!;
+    expect([card.headcount, card.capacity, card.waitlisted, card.escalations]).toEqual([
+      6, 6, 3, 1,
+    ]);
     await s.assertFamilyA();
   });
 });

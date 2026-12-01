@@ -117,9 +117,12 @@ async function statsFor(db: Db, runs: EventRow[]): Promise<Map<string, Stats>> {
               0,
             ),
           ),
-      waitlisted:
-        mine.filter((g) => g.finalStatus === "WAITLISTED").length +
-        mine.filter((g) => (g.waitlistedPlusOnes ?? 0) > 0).length,
+      // parties affected: fully waitlisted guests + partly seated (split) parties, each counted once
+      waitlisted: mine.filter(
+        (g) =>
+          g.finalStatus === "WAITLISTED" ||
+          (g.finalStatus === "ATTENDING" && (g.waitlistedPlusOnes ?? 0) > 0),
+      ).length,
       escalations: esc.find((e) => e.runId === r.runId)?.n ?? 0,
       diets: seated.length ? dietCounts(seated) : [],
       emails: emails.find((e) => e.runId === r.runId)?.n ?? 0,
