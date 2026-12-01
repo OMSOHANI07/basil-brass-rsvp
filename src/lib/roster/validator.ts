@@ -195,7 +195,7 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
           sheet: "Event",
           row: dataRows[1].rowNo,
           column: null,
-          problem: `the Event sheet has ${dataRows.length} event rows`,
+          problem: `the Event sheet has ${dataRows.length} event rows, but only one event per file is allowed`,
           fix: "Keep exactly one event row (row 2); upload one file per event.",
         });
       }
