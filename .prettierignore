@@ -16,3 +16,4 @@ test-results
 .pglite*
 .vercel
 coverage
+docs/TRACEABILITY.md
