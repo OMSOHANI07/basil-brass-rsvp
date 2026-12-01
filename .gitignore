@@ -15,3 +15,5 @@ playwright-report/
 evals/.cache/
 sim/out/
 .env*
+sim/run.log
+evals/run.log

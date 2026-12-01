@@ -86,7 +86,10 @@ body {
 }
 
 .tnum {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.font-display {
+  font-variant-numeric: lining-nums;
 }
 
 .font-display {

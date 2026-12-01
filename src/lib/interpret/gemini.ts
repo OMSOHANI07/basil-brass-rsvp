@@ -1,5 +1,5 @@
 /** Google Gemini model client (official @google/genai SDK): structured JSON output, temperature 0. */
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { ModelClient, ModelResponse } from "./classifier";
 import { GEMINI_RESPONSE_SCHEMA } from "./schema";
 import { PROMPT_VERSION, SYSTEM_PROMPT, userPrompt } from "./prompt";
@@ -13,7 +13,7 @@ export class GeminiModel implements ModelClient {
   constructor(
     apiKey: string,
     model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
-    private readonly timeoutMs = 15_000,
+    private readonly timeoutMs = 8_000,
   ) {
     this.ai = new GoogleGenAI({ apiKey });
     this.name = model;
@@ -34,9 +34,12 @@ export class GeminiModel implements ModelClient {
       config: {
         systemInstruction: SYSTEM_PROMPT,
         temperature: 0,
+        seed: 7, // fixed sampling seed for run-to-run stability (E-B14)
         responseMimeType: "application/json",
         responseSchema: GEMINI_RESPONSE_SCHEMA as unknown as Record<string, unknown>,
         maxOutputTokens: 2048,
+        // LOW thinking: same accuracy on the eval set, ~2x lower and far steadier latency (E-B16).
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         abortSignal: AbortSignal.timeout(this.timeoutMs),
       },
     });

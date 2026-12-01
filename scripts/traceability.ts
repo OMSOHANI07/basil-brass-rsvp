@@ -81,6 +81,29 @@ function order(a: string, b: string) {
   return ka < kb ? -1 : ka > kb ? 1 : 0;
 }
 
+// Spec section 5 "Covers" column: which rule/exception/eval IDs each TC covers.
+const section5 = spec.slice(spec.indexOf("5. Test cases"), spec.indexOf("6. Additional features"));
+const covers = new Map<string, Set<string>>();
+const tcRe = /\bTC-[A-Z]\d{2}\b/g;
+const tcHits = [...section5.matchAll(tcRe)];
+for (let i = 0; i < tcHits.length; i++) {
+  const chunk = section5.slice(tcHits[i].index!, tcHits[i + 1]?.index ?? section5.length);
+  const set = covers.get(tcHits[i][0]) ?? new Set<string>();
+  for (const m of chunk.matchAll(
+    /\b(?:(?:IN|OUT|INV|REM|RPL|CLR|DEC|CAP|WL|VIP|RPT|HOST|TIME|DATA)-\d{2}|D-\d{2}|E-[A-D]\d{2}|X-\d{2})\b/g,
+  ))
+    set.add(m[0]);
+  covers.set(tcHits[i][0], set);
+}
+// TC-P* cover RPL rules generally
+for (const [tc, set] of covers)
+  if (tc.startsWith("TC-P")) ["RPL-01", "RPL-02", "RPL-03", "RPL-05"].forEach((x) => set.add(x));
+const testNames: { file: string; name: string }[] = [];
+for (const [f, t] of testFiles)
+  for (const m of t.matchAll(/(?:it|test)\(\s*["'`]([^"'`]+)["'`]/g))
+    testNames.push({ file: path.basename(f), name: m[1] });
+const testedTCs = new Set(testNames.flatMap((t) => [...t.name.matchAll(tcRe)].map((m) => m[0])));
+
 const rows: string[] = [];
 let missing = 0;
 for (const id of [...ids].sort(order)) {
@@ -91,6 +114,10 @@ for (const id of [...ids].sort(order)) {
     for (const m of t.matchAll(/(?:it|test)\(\s*["'`]([^"'`]+)["'`]/g))
       if (re.test(m[1])) tests.push(`${path.basename(f)}: ${m[1].slice(0, 70)}`);
   }
+  const viaTC = [...covers.entries()]
+    .filter(([tc, set]) => set.has(id) && testedTCs.has(tc))
+    .map(([tc]) => tc);
+  if (!tests.length && viaTC.length) tests.push(`via ${viaTC.slice(0, 4).join(", ")}`);
   let status = "⚙️";
   if (tests.length) status = "✅";
   else if (/^E-[BCD]/.test(id) && re.test(evalReport)) status = "✅";

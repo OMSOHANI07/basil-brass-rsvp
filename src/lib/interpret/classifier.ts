@@ -36,7 +36,9 @@ export type ClassifyResult = {
   applied: string[];
   raw: unknown;
   source: "rules" | "model" | "fallback";
+  /** True when no model answer failed JSON/schema validation (network errors are not schema failures). */
   firstTryValid: boolean;
+  schemaFailures: number;
 };
 
 export class LlmUnavailableError extends Error {
@@ -73,10 +75,12 @@ export class RuleWrappedClassifier implements Classifier {
         raw: null,
         source: "rules",
         firstTryValid: true,
+        schemaFailures: 0,
       };
     }
     let prevError: string | null = null;
     let tokens = 0;
+    let schemaFailures = 0;
     let lastRaw: unknown = null;
     for (let attempt = 0; attempt <= this.cfg.LLM_MAX_RETRIES; attempt++) {
       let resp: ModelResponse;
@@ -99,10 +103,12 @@ export class RuleWrappedClassifier implements Classifier {
         parsed = JSON.parse(resp.text);
       } catch {
         prevError = "Output was not valid JSON. Return only the JSON object.";
+        schemaFailures++;
         continue;
       }
       const v = ClassificationSchema.safeParse(parsed);
       if (!v.success) {
+        schemaFailures++;
         prevError = `Output failed schema validation: ${v.error.issues
           .map((i) => `${i.path.join(".")}: ${i.message}`)
           .join("; ")
@@ -119,7 +125,8 @@ export class RuleWrappedClassifier implements Classifier {
         applied: post.applied,
         raw: parsed,
         source: "model",
-        firstTryValid: attempt === 0,
+        firstTryValid: schemaFailures === 0,
+        schemaFailures,
       };
     }
     const fb = fallbackClassify(input.text);
@@ -134,7 +141,8 @@ export class RuleWrappedClassifier implements Classifier {
         applied: ["fallback", ...post.applied],
         raw: lastRaw,
         source: "fallback",
-        firstTryValid: false,
+        firstTryValid: schemaFailures === 0,
+        schemaFailures,
       };
     }
     throw new LlmUnavailableError("classifier unavailable after retries");

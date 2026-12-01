@@ -189,13 +189,19 @@ export function postRules(
     r = { ...r, intent: "UNCLEAR", attendance_clear: false };
     applied.push("tentative");
   }
+  // RPL-17: a reply with no words at all (emoji, punctuation) cannot establish attendance and party size.
+  if (r.intent !== "UNCLEAR" && !r.opt_out && !/\p{L}/u.test(text) && !ps) {
+    r = { ...r, intent: "UNCLEAR", attendance_clear: false };
+    applied.push("no_words");
+  }
   if (r.confidence < threshold && r.intent !== "UNCLEAR") {
     r = { ...r, intent: "UNCLEAR", attendance_clear: false };
     applied.push("low_confidence");
   }
   if (r.intent === "ATTENDING") {
     if (r.plus_ones === null) {
-      r = { ...r, party_size_clear: false };
+      // canonical shape: the guest only (party size unknown), default diet NONE
+      r = { ...r, party_size_clear: false, people: shapePeople(r.people, 0) };
       applied.push("party_size_unknown");
     } else {
       r = {
@@ -216,7 +222,9 @@ export function postRules(
   } else if (r.intent === "DECLINED") {
     r = { ...r, plus_ones: 0, party_size_clear: true, attendance_clear: true, people: [] };
   } else {
-    r = { ...r, plus_ones: null, attendance_clear: false };
+    // canonical: NOT_AN_RSVP only when there is a question for the host (RPL-02: same state-machine behaviour)
+    const intent = r.intent === "NOT_AN_RSVP" && !r.question_for_host ? "UNCLEAR" : r.intent;
+    r = { ...r, intent, plus_ones: null, attendance_clear: false, people: [] };
   }
   return { result: r, applied };
 }
