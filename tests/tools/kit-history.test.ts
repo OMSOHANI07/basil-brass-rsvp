@@ -8,14 +8,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const env: Record<string, string> = {};
-for (const line of readFileSync(".env.local", "utf8").split("\n")) {
-  const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
-  if (m) env[m[1]] = m[2];
-}
-
 describe.runIf(process.env.KIT_HISTORY === "1")("kit -> production History", () => {
   it("replays the kit and records it", async () => {
+    const env: Record<string, string> = {};
+    for (const line of readFileSync(".env.local", "utf8").split("\n")) {
+      const m = /^([A-Z_]+)=(.*)$/.exec(line.trim());
+      if (m) env[m[1]] = m[2];
+    }
     process.env.DATABASE_URL = env.PROD_DATABASE_URL;
     process.env.TOKEN_HMAC_SECRET = env.TOKEN_HMAC_SECRET;
     const { getDb } = await import("@/lib/store/db");
