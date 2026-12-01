@@ -141,6 +141,7 @@ export async function fetchAndStoreInbound(ctx: Ctx): Promise<number> {
       }
     } else if (match.kind === "none") {
       kind = "UNMATCHED";
+      runId = await guessEventForUnmatched(ctx, m.subject);
     } else if (match.kind === "event") {
       kind = "UNMATCHED";
       runId = match.runId;
@@ -190,6 +191,27 @@ export async function fetchAndStoreInbound(ctx: Ctx): Promise<number> {
     }
   }
   return stored;
+}
+
+/**
+ * X-31: a sender we cannot match to a guest still belongs to an event when the subject carries its
+ * "[EVENT-ID]" prefix, or when exactly one event is running; that event's host gets the notice.
+ * The message is never applied to any guest.
+ */
+async function guessEventForUnmatched(ctx: Ctx, subject: string): Promise<string | null> {
+  const active = await ctx.db
+    .select({ runId: events.runId, eventId: events.eventId, mailMode: events.mailMode })
+    .from(events)
+    .where(eq(events.status, "ACTIVE"));
+  const mine = active.filter((e) => handlesEvent(ctx, e.mailMode));
+  const bySubject = mine.filter((e) => subject.includes(`[${e.eventId}]`));
+  if (bySubject.length === 1) return bySubject[0].runId;
+  return mine.length === 1 ? mine[0].runId : null;
+}
+
+/** Safety lock: a gmail-mode worker never touches simulation events, and vice versa. */
+export function handlesEvent(ctx: Ctx, mailMode: string): boolean {
+  return mailMode === "gmail" ? ctx.transport.mode === "gmail" : ctx.transport.mode !== "gmail";
 }
 
 /** Per-event step (1): apply stored inbound for this event in received-time order (TIME-03, X-33). */
@@ -539,6 +561,7 @@ export async function runEvent(
       (await baseCtx.db.select().from(events).where(eq(events.runId, runId)))[0];
     let run = await load();
     if (!run) return { sent: 0, processed: 0, closed: false };
+    if (!handlesEvent(baseCtx, run.mailMode)) return { sent: 0, processed: 0, closed: false };
     const ctx = eventCtx(baseCtx, run);
     if (run.status !== "ACTIVE") {
       const processed = await processInbound(ctx, run); // late replies -> notices (F-09)

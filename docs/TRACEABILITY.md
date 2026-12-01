@@ -37,7 +37,7 @@ Rows: 475. Rule/exception/TC/E-A rows without a named test: 0.
 | D-07 | engine/allocator.ts | via TC-A05, TC-A10 | ✅ |
 | D-08 | engine/state.ts | rules.test.ts: X-35 D-05 DEC-02 X-65 D-08 D-24 DEC-07 terminal states and still-uncle | ✅ |
 | D-09 | engine/allocator.ts | rules.test.ts: CAP-03 CAP-05 D-09 D-10 seats are allocated only at close; reply time  | ✅ |
-| D-10 | — | clarify-decline.test.ts: TC-C01 maybe then yes: CLARIFY within 1 minute; ATTENDING 2; reply_tim<br>rules.test.ts: CAP-03 CAP-05 D-09 D-10 seats are allocated only at close; reply time  | ✅ |
+| D-10 | engine/state.ts | clarify-decline.test.ts: TC-C01 maybe then yes: CLARIFY within 1 minute; ATTENDING 2; reply_tim<br>rules.test.ts: CAP-03 CAP-05 D-09 D-10 seats are allocated only at close; reply time  | ✅ |
 | D-11 | — | rules.test.ts: D-11 RPT-03 RPT-07 dietary counts all seated people incl. None; only t | ✅ |
 | D-12 | — | rules.test.ts: RPL-04 D-12 a plain yes means 0 plus-ones and diet NONE; no clarificat | ✅ |
 | D-13 | engine/scheduler.ts | allocation-report.test.ts: TC-F12 late reply after report (T95): report unchanged; host notice (D | ✅ |
@@ -435,7 +435,7 @@ Rows: 475. Rule/exception/TC/E-A rows without a named test: 0.
 | X-28 | roster/parser.ts<br>roster/validator.ts | units.test.ts: IN-02 IN-03 X-28 sheets identified by header row; hidden sheets; error | ✅ |
 | X-29 | roster/validator.ts | rules.test.ts: X-26 X-27 X-29 F-24 warnings: blank VIP, host equals guest, blank gap  | ✅ |
 | X-30 | engine/scheduler.ts<br>mail/inbound.ts | invite-reminders.test.ts: TC-R08 out-of-office is not a reply: reminders at T20, T40 still sent;<br>rules.test.ts: X-30 bots: Auto-Submitted auto-generated replies are read as RSVPs; on<br>security-timing.test.ts: TC-S08 mail loop prevention: guest OOO replies to every email; the sys | ✅ |
-| X-31 | — | units.test.ts: X-31 X-46 host replies and unknown senders are never RSVPs | ✅ |
+| X-31 | engine/scheduler.ts | units.test.ts: X-31 X-46 host replies and unknown senders are never RSVPs | ✅ |
 | X-32 | — | rules.test.ts: D-18 X-32 a reply from a different address with the guest | ✅ |
 | X-33 | engine/scheduler.ts | rules.test.ts: RPL-11 D-23 X-33 several replies are processed in received order; the  | ✅ |
 | X-34 | engine/scheduler.ts | rules.test.ts: RPL-12 X-34 X-45 replies at/after close are not applied; a waitlisted  | ✅ |

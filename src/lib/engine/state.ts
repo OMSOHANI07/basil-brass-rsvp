@@ -65,6 +65,21 @@ export async function updateGuest(
   return next;
 }
 
+/**
+ * A follow-up that changes the party size often says nothing about people already described
+ * ("bringing my brother too"): keep a known requirement instead of resetting it to None.
+ */
+export function mergeDiets(
+  next: { who: string; diet: string[] }[],
+  prev: { who: string; diet: string[] }[] | null,
+): { who: string; diet: string[] }[] {
+  return next.map((p, i) => {
+    const old = prev?.[i]?.diet ?? [];
+    const isDefault = p.diet.length === 0 || (p.diet.length === 1 && p.diet[0] === "NONE");
+    return isDefault && old.some((d) => d !== "NONE") ? { ...p, diet: old } : p;
+  });
+}
+
 const OPEN_UNCLEAR: GuestState[] = ["UNCLEAR_PENDING", "AWAITING_CLARIFICATION", "UNCLEAR_FINAL"];
 
 function quote(s: string): string {
@@ -145,7 +160,10 @@ export async function applyReply(
   }
 
   if (c.intent === "ATTENDING" && c.plus_ones !== null) {
-    const keepTime = state === "ATTENDING_INTENT" && g.replyTime; // D-25: party-size edits keep the place
+    // D-10 / D-25: the reply that made the guest attending fixes their place; a later answer that only
+    // changes or clarifies the party size keeps it (incl. "coming with family" -> clarified size).
+    const attendanceAlreadyClear = state === "ATTENDING_INTENT" || g.clarifyQuestion === "party";
+    const keepTime = attendanceAlreadyClear && g.replyTime;
     if (c.plus_ones >= ctx.config.PLUS_ONE_FLAG) {
       await notice(
         "large party requested",
@@ -161,7 +179,7 @@ export async function applyReply(
         ...optPatch,
         state: "ATTENDING_INTENT",
         plusOnes: c.plus_ones,
-        people: c.people,
+        people: attendanceAlreadyClear ? mergeDiets(c.people, g.people) : c.people,
         replyTime: keepTime ? g.replyTime : at,
         clarifyQuestion: null,
         ackPending: ctx.config.flags.F01_ACK && !c.opt_out && !g.suppressed,
@@ -216,6 +234,8 @@ export async function applyReply(
           ...optPatch,
           state: "UNCLEAR_PENDING",
           clarifyQuestion: "party",
+          // attendance is already clear: this reply fixes the guest's place in the queue (D-10)
+          replyTime: g.replyTime ?? at,
           people: c.people.length ? c.people.slice(0, 1) : [{ who: "guest", diet: ["NONE"] }],
         },
         "REPLY ATTENDING party size unclear -> clarify",
@@ -236,7 +256,7 @@ export async function applyReply(
         state: "ATTENDING_INTENT",
         plusOnes: 0,
         people,
-        replyTime: at,
+        replyTime: g.clarifyQuestion === "party" && g.replyTime ? g.replyTime : at,
         clarifyQuestion: null,
         ackPending: ctx.config.flags.F01_ACK && !c.opt_out && !g.suppressed,
       },
@@ -301,7 +321,8 @@ export async function applyReply(
     return updateGuest(
       db,
       g,
-      { ...base, state: "UNCLEAR_PENDING", clarifyQuestion: q },
+      // attendance itself is now unclear: the guest no longer holds a place in the queue
+      { ...base, state: "UNCLEAR_PENDING", clarifyQuestion: q, replyTime: null },
       `REPLY ${c.intent} -> clarify`,
       now,
       msg.id,
@@ -313,7 +334,7 @@ export async function applyReply(
   return updateGuest(
     db,
     g,
-    { ...base, state: next },
+    { ...base, state: next, clarifyQuestion: "attendance", replyTime: null },
     `REPLY ${c.intent} still unclear`,
     now,
     msg.id,
