@@ -77,20 +77,17 @@ Every scenario test ends with the Family A checker (`src/lib/evals/hard.ts`, E-A
 
 ## Operations
 
-### Scheduler (Vercel Hobby plan)
+### Scheduler
 
-The tick endpoint is `POST https://basil-brass-rsvp-two.vercel.app/api/cron/tick` with header `Authorization: Bearer <CRON_SECRET>`.
-Vercel Hobby crons run once a day, so the primary 1-minute tick comes from **cron-job.org**:
+The tick endpoint is `https://basil-brass-rsvp-two.vercel.app/api/cron/tick` (GET or POST) with header `Authorization: Bearer <CRON_SECRET>`. It is called every minute by:
 
-1. Sign up (free) at https://cron-job.org and choose **Create cronjob**.
-2. Title `basil-brass tick`; URL `https://basil-brass-rsvp-two.vercel.app/api/cron/tick`.
-3. Schedule: **Every minute**.
-4. **Advanced** → Request method **POST**; add header `Authorization` = `Bearer <CRON_SECRET>` (the value in Vercel → Project → Settings → Environment Variables).
-5. Timeout 60 s; enable "Notify on failure". Save, then **Test run** — the response should be `{"ok":true,...}`.
+1. **cron-job.org** job "Basil & Brass tick" (every minute, 24/7) — the primary scheduler.
+2. **A launchd job on the owner's Mac** (`com.basilbrass.tick`, every 60 s while the Mac is awake). Log: `~/Library/Logs/basilbrass-tick.log`. Remove with `launchctl bootout gui/$(id -u)/com.basilbrass.tick`.
+3. Backups: the daily Vercel cron, `.github/workflows/tick.yml` (every 5 min once the repo secrets `TICK_URL` and `CRON_SECRET` are set), and a lazy tick whenever a dashboard or History page is opened.
 
-Backups: `.github/workflows/tick.yml` (every 5 min; needs repo secrets `TICK_URL` and `CRON_SECRET`), the daily Vercel cron, and a lazy tick whenever a dashboard or History page is opened. Ticks are idempotent, so overlaps are harmless.
+Ticks are idempotent, so overlapping callers never send anything twice.
 
-### Switch to real email (Gmail)
+### Real email (Gmail) — active in production
 
 1. Use a Gmail/Google Workspace account with **2-Step Verification on**, then create a **16-character App Password** at https://myaccount.google.com/apppasswords. Never use the account's normal password.
 2. In Vercel → Settings → Environment Variables set `MAIL_MODE=gmail`, `GMAIL_USER=<address>`, `GMAIL_APP_PASSWORD=<app password>`; redeploy.
