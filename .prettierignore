@@ -1,0 +1,13 @@
+node_modules
+.next
+coverage
+pnpm-lock.yaml
+drizzle/meta
+docs/*.txt
+docs/*.pdf
+fixtures
+evals/data
+evals/REPORT.md
+sim/out
+playwright-report
+test-results

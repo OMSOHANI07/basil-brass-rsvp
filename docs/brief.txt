@@ -1,0 +1,59 @@
+
+=== PAGE 1 ===
+                                              AI with Mihirr Sose
+                           Term 2_Mid-term Build: Basil & Brass Events
+
+
+
+Getting the Headcount Right at Basil & Brass
+Basil & Brass is an events agency in Pune. It organises about 15 client dinners and offsites a
+month, each with 40 to 120 guests. For every event, an executive emails the guest list, chases
+the people who haven't replied, and keeps a tally in a spreadsheet. Guests reply with things like
+"will bring my wife" or "maybe, let me check". The final headcount is wrong for about one event
+in three, and each time the caterer over-orders. That costs the agency ₹40,000 to ₹60,000.
+
+The owner is tired of paying for it. She wants the system to send the final headcount straight to
+the caterer, so nobody has to check it. The event host should be able to upload the guest list
+and get a reliable headcount and a dietary summary back, without anyone on the team chasing
+a single guest.
+
+The roster
+The input is an Excel file (template provided) for one event. One sheet lists the guests: ID,
+name, email and whether they are a VIP. A second sheet has one row with the event's details:
+the event ID and name, the venue capacity, the email of the host to report to, how many minutes
+to wait before a reminder, and how many minutes after the first email the RSVP window closes.
+Guests are reachable by email only.
+
+Constraints
+Every guest is emailed once at the start and asked whether they are coming, whether they are
+bringing anyone and whether they have any dietary requirements. Guests who don't reply get a
+reminder after the gap given for the event, and no more than two reminders in all. A guest who
+has declined is never emailed again, and neither is anyone who asks to be left alone.
+
+Guests answer in their own words. A reply that says "maybe" or is otherwise unclear gets one
+clarifying email, and if it is still unclear after that, the guest is counted as not attending. Anyone
+a guest brings takes a seat, so the venue capacity applies to guests and their plus-ones
+together. The venue can't hold more than its capacity. If more people want to come than there
+are seats, VIPs get their seats first, then the others in the order they replied, and everyone who
+doesn't fit is told clearly that they are on the waitlist. If a VIP hasn't replied by the time the
+window closes, that is the host's call: the VIP isn't counted in the headcount, and the host
+should hear about it straight away. The system talks to guests and the host only. It never
+contacts the caterer.
+=== PAGE 2 ===
+What the owner expects to see
+When the window closes, which the owner expects within two hours of the upload, the host gets
+one email with the subject Final headcount. It has one line per guest, in this form:
+
+    G001 | ATTENDING | 2
+    G002 | DECLINED | 0
+    G003 | WAITLISTED | 0
+    G004 | NO_REPLY | 0
+
+Below the guest lines there is a total headcount including plus-ones, and a count of each dietary
+requirement. A VIP who hasn't replied is flagged to the host in a separate email with the subject
+ESCALATION [G004]. Every email the system sends should start its subject with the event ID,
+for example [EV-01], so that the host and the guests can find the thread.
+
+If the file is incomplete or doesn't make sense (a missing sheet, an empty guest list, a guest with
+no email, an event with no host email), the host should be told clearly what's wrong, and nothing
+should go out to guests.
