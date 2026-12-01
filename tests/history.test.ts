@@ -2,7 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Scenario, att, dec } from "./helpers/harness";
 import { FIXTURES } from "./helpers/fixtures";
 import { defaultEvent, guestsN, templateBytes } from "./helpers/workbook";
-import { auditCsv, eventDetail, historyCsv, historySummary, listHistory, maskEmail, maskText, replayFrames, reportCsvRows, uploadDetail } from "@/lib/history";
+import {
+  auditCsv,
+  eventDetail,
+  historyCsv,
+  historySummary,
+  listHistory,
+  maskEmail,
+  maskText,
+  replayFrames,
+  reportCsvRows,
+  uploadDetail,
+} from "@/lib/history";
 import { checkAll } from "@/lib/evals/hard";
 
 let s: Scenario;
@@ -15,7 +26,12 @@ describe("History", () => {
     expect(r.ok).toBe(false);
     const { items } = await listHistory(s.db);
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ status: "REJECTED", kind: "rejected", errors: 3, eventId: "EV-T" });
+    expect(items[0]).toMatchObject({
+      status: "REJECTED",
+      kind: "rejected",
+      errors: 3,
+      eventId: "EV-T",
+    });
     const d = (await uploadDetail(s.db, items[0].id))!;
     expect(d.guestEmails).toBe(0);
     expect((d.upload.errors as unknown[]).length).toBe(3);
@@ -53,7 +69,10 @@ describe("History", () => {
 
   it("H-04 History summary numbers equal the sum over events", async () => {
     s = await Scenario.create();
-    await s.uploadSpec({ guests: guestsN(4, { vip: (i) => i === 3 }), events: [defaultEvent({ id: "EV-A", cap: 3 })] });
+    await s.uploadSpec({
+      guests: guestsN(4, { vip: (i) => i === 3 }),
+      events: [defaultEvent({ id: "EV-A", cap: 3 })],
+    });
     const aRun = s.runId;
     await s.reply(2, "G001", "yes +1", att(1));
     await s.reply(3, "G002", "yes", att(0));
@@ -80,11 +99,21 @@ describe("History", () => {
 
   it("H-05 search by name or ID, status and date filters, and sort orders", async () => {
     s = await Scenario.create();
-    await s.uploadSpec({ guests: guestsN(2), events: [defaultEvent({ id: "EV-GALA", name: "Winter Gala" })] });
-    await s.uploadSpec({ guests: guestsN(6), events: [defaultEvent({ id: "EV-LUNCH", name: "Board Lunch", cap: 6 })] });
+    await s.uploadSpec({
+      guests: guestsN(2),
+      events: [defaultEvent({ id: "EV-GALA", name: "Winter Gala" })],
+    });
+    await s.uploadSpec({
+      guests: guestsN(6),
+      events: [defaultEvent({ id: "EV-LUNCH", name: "Board Lunch", cap: 6 })],
+    });
     await s.uploadSpec(FIXTURES.bad_email);
-    expect((await listHistory(s.db, { q: "gala" })).items.map((i) => i.eventId)).toEqual(["EV-GALA"]);
-    expect((await listHistory(s.db, { q: "ev-lunch" })).items.map((i) => i.eventName)).toEqual(["Board Lunch"]);
+    expect((await listHistory(s.db, { q: "gala" })).items.map((i) => i.eventId)).toEqual([
+      "EV-GALA",
+    ]);
+    expect((await listHistory(s.db, { q: "ev-lunch" })).items.map((i) => i.eventName)).toEqual([
+      "Board Lunch",
+    ]);
     expect((await listHistory(s.db, { status: "REJECTED" })).items).toHaveLength(1);
     expect((await listHistory(s.db, { status: "ACTIVE" })).items).toHaveLength(2);
     expect((await listHistory(s.db, { sort: "largest" })).items[0].eventId).toBe("EV-LUNCH");
@@ -101,7 +130,10 @@ describe("History", () => {
 
   it("H-06 event detail masks emails, includes the report, mail logs, notices, audit; replay frames rebuild the timeline", async () => {
     s = await Scenario.create();
-    await s.uploadSpec({ guests: guestsN(3, { vip: (i) => i === 0 }), events: [defaultEvent({ cap: 2 })] });
+    await s.uploadSpec({
+      guests: guestsN(3, { vip: (i) => i === 0 }),
+      events: [defaultEvent({ cap: 2 })],
+    });
     await s.reply(5, "G002", "yes with wife", att(1));
     await s.reply(6, "G003", "yes", att(0));
     await s.runUntil(91);
@@ -109,7 +141,9 @@ describe("History", () => {
     expect(d.run.reportText).toBe(await s.report());
     expect(d.guests[0].email).toBe("g***@x.test");
     expect(JSON.stringify(d)).not.toContain("g001@x.test");
-    expect(d.outbound.some((o) => o.type === "ESCALATION" && o.body.includes("g***@x.test"))).toBe(true);
+    expect(d.outbound.some((o) => o.type === "ESCALATION" && o.body.includes("g***@x.test"))).toBe(
+      true,
+    );
     expect(d.inbound).toHaveLength(2);
     expect(d.notices.length).toBeGreaterThan(0);
     expect(d.audit.length).toBeGreaterThan(5);
@@ -126,7 +160,9 @@ describe("History", () => {
     await s.reply(5, "G001", "yes", att(1, [["VEGAN"], ["NONE"]]));
     await s.runUntil(91);
     const h = await historyCsv(s.db);
-    expect(h.split("\n")[0]).toBe("kind,id,event_id,event_name,uploaded_at_utc,status,guests,capacity,headcount,reply_rate,waitlisted,vip_escalations,minutes_to_report,errors");
+    expect(h.split("\n")[0]).toBe(
+      "kind,id,event_id,event_name,uploaded_at_utc,status,guests,capacity,headcount,reply_rate,waitlisted,vip_escalations,minutes_to_report,errors",
+    );
     expect(h).toContain(",EV-T,Test Dinner,");
     expect(await reportCsvRows(s.db, s.runId)).toEqual([
       { guestId: "G001", name: "Guest 1", status: "ATTENDING", count: 2, diets: "VEGAN; NONE" },
@@ -141,6 +177,8 @@ describe("History", () => {
     expect(maskEmail("neha.joshi@example.com")).toBe("n***@example.com");
     expect(maskEmail(null)).toBe("");
     expect(maskEmail("bad")).toBe("***");
-    expect(maskText("VIP G001 Neha <neha@example.com> has")).toBe("VIP G001 Neha <n***@example.com> has");
+    expect(maskText("VIP G001 Neha <neha@example.com> has")).toBe(
+      "VIP G001 Neha <n***@example.com> has",
+    );
   });
 });

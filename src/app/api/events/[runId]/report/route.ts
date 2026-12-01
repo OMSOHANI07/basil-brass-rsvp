@@ -17,10 +17,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ runId: s
   const format = new URL(req.url).searchParams.get("format") ?? "txt";
   if (format === "csv") {
     return new Response(reportCsv(await reportCsvRows(ctx.db, runId)), {
-      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${run.eventId}_final.csv"` },
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${run.eventId}_final.csv"`,
+      },
     });
   }
   return new Response(run.reportText, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": `attachment; filename="${run.eventId}_final_headcount.txt"` },
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${run.eventId}_final_headcount.txt"`,
+    },
   });
 }

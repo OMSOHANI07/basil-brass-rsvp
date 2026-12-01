@@ -20,7 +20,10 @@ function authorized(req: Request): boolean {
 async function handle(req: Request) {
   if (!authorized(req)) return json({ error: "unauthorized" }, { status: 401 });
   const ctx = await getCtx();
-  const stats = await tick(ctx, req.headers.get("user-agent")?.includes("vercel-cron") ? "vercel-cron" : "cron");
+  const stats = await tick(
+    ctx,
+    req.headers.get("user-agent")?.includes("vercel-cron") ? "vercel-cron" : "cron",
+  );
   return json({ ok: true, ...stats });
 }
 export const GET = handle;

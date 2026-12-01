@@ -1,0 +1,20 @@
+name: scheduler-tick
+# Backup scheduler for the Vercel Hobby plan (Vercel cron runs once a day). The primary 1-minute tick is
+# cron-job.org (see README). Ticks are idempotent, so overlapping callers are safe (OUT-06, TIME-07).
+# Needs repository secrets TICK_URL and CRON_SECRET.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the tick endpoint
+        env:
+          TICK_URL: ${{ secrets.TICK_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$TICK_URL" ] || [ -z "$CRON_SECRET" ]; then echo "TICK_URL / CRON_SECRET secrets not set; skipping"; exit 0; fi
+          curl -fsS -X POST "$TICK_URL" -H "Authorization: Bearer $CRON_SECRET" --max-time 90 -o /dev/null -w "tick %{http_code}\n"

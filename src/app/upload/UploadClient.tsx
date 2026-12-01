@@ -1,6 +1,13 @@
 "use client";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, RotateCcw } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  RotateCcw,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { MagneticButton, StateChip, VipBadge } from "@/components/ui";
@@ -28,9 +35,13 @@ export function UploadClient() {
   const post = async (f: File, preview: boolean) => {
     const fd = new FormData();
     fd.append("file", f);
-    const res = await fetch(`/api/upload${preview ? "?preview=1" : ""}`, { method: "POST", body: fd });
+    const res = await fetch(`/api/upload${preview ? "?preview=1" : ""}`, {
+      method: "POST",
+      body: fd,
+    });
     const body = (await res.json()) as UploadResponse & { message?: string };
-    if (res.status === 429 || res.status === 413 || res.status === 400) throw new Error(body.message ?? "Upload failed");
+    if (res.status === 429 || res.status === 413 || res.status === 400)
+      throw new Error(body.message ?? "Upload failed");
     return body;
   };
 
@@ -97,10 +108,20 @@ export function UploadClient() {
       >
         <div className="pointer-events-none absolute inset-3 rounded-[1.2rem] border border-dashed border-[color-mix(in_srgb,var(--brass-1)_55%,transparent)]" />
         <div className="eyebrow">Place card</div>
-        <div className="font-display mt-3 text-4xl">{file ? file.name : "Drop the guest list here"}</div>
-        <p className="mt-3 text-ink-soft">{phase === "checking" ? "Checking every cell…" : "or click to choose the .xlsx file (official template, sheets Guests and Event)"}</p>
+        <div className="font-display mt-3 text-4xl">
+          {file ? file.name : "Drop the guest list here"}
+        </div>
+        <p className="mt-3 text-ink-soft">
+          {phase === "checking"
+            ? "Checking every cell…"
+            : "or click to choose the .xlsx file (official template, sheets Guests and Event)"}
+        </p>
         <div className="mt-6 flex justify-center">
-          {phase === "checking" || phase === "starting" ? <Loader2 className="animate-spin text-brass" /> : <FileSpreadsheet className="text-brass" strokeWidth={1.3} size={30} />}
+          {phase === "checking" || phase === "starting" ? (
+            <Loader2 className="animate-spin text-brass" />
+          ) : (
+            <FileSpreadsheet className="text-brass" strokeWidth={1.3} size={30} />
+          )}
         </div>
         <input
           id="roster"
@@ -115,33 +136,56 @@ export function UploadClient() {
         />
       </motion.label>
       <div className="flex justify-center">
-        <a href="/api/template" className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+        <a
+          href="/api/template"
+          className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+        >
           <Download size={15} /> Download the official template
         </a>
       </div>
 
       <AnimatePresence mode="wait">
         {phase === "error" && (
-          <motion.div key="err" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="alert" className="panel mx-auto max-w-2xl rounded-3xl p-6 text-center">
+          <motion.div
+            key="err"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            role="alert"
+            className="panel mx-auto max-w-2xl rounded-3xl p-6 text-center"
+          >
             <p className="text-burgundy">{message}</p>
-            <button onClick={reset} className="mt-4 text-sm underline">Try again</button>
+            <button onClick={reset} className="mt-4 text-sm underline">
+              Try again
+            </button>
           </motion.div>
         )}
 
         {phase === "rejected" && result && !result.ok && (
-          <motion.section key="rej" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} aria-live="polite" className="panel mx-auto max-w-3xl rounded-3xl p-8">
+          <motion.section
+            key="rej"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            aria-live="polite"
+            className="panel mx-auto max-w-3xl rounded-3xl p-8"
+          >
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-1 text-burgundy" size={22} />
               <div>
                 <h2 className="font-display text-3xl">The guest list needs a few fixes</h2>
                 <p className="mt-1 text-ink-soft">{result.message}</p>
-                <p className="mt-1 text-sm text-ink-faint">Nothing was sent to any guest. This attempt is recorded in History.</p>
+                <p className="mt-1 text-sm text-ink-faint">
+                  Nothing was sent to any guest. This attempt is recorded in History.
+                </p>
               </div>
             </div>
             <div className="brass-line my-6" />
             {groupBySheet(result.errors).map(([sheet, errs]) => (
               <div key={sheet} className="mb-5">
-                <div className="eyebrow mb-2">{sheet === "Workbook" ? "Workbook" : `${sheet} sheet`}</div>
+                <div className="eyebrow mb-2">
+                  {sheet === "Workbook" ? "Workbook" : `${sheet} sheet`}
+                </div>
                 <ul className="divide-y divide-[var(--hairline)] rounded-2xl border border-[var(--hairline)]">
                   {errs.map((e, i) => (
                     <li key={i} className="grid gap-1 p-4 sm:grid-cols-[110px_1fr]">
@@ -150,7 +194,10 @@ export function UploadClient() {
                         {e.column ? ` · ${e.column}` : ""}
                       </span>
                       <span>
-                        <span className="font-medium">{e.problem.charAt(0).toUpperCase() + e.problem.slice(1)}.</span> <span className="text-ink-soft">{e.fix}</span>
+                        <span className="font-medium">
+                          {e.problem.charAt(0).toUpperCase() + e.problem.slice(1)}.
+                        </span>{" "}
+                        <span className="text-ink-soft">{e.fix}</span>
                       </span>
                     </li>
                   ))}
@@ -164,14 +211,21 @@ export function UploadClient() {
         )}
 
         {(phase === "preview" || phase === "starting") && result?.ok && result.preview && (
-          <motion.section key="prev" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-6">
+          <motion.section
+            key="prev"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="space-y-6"
+          >
             <div className="panel menu-card mx-auto max-w-4xl rounded-[2rem] p-8 sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="eyebrow">{result.eventId}</div>
                   <h2 className="font-display mt-1 text-4xl">{result.eventName}</h2>
                   <p className="mt-2 text-ink-soft">
-                    {result.guests} guests · {result.preview.capacity} seats · report to {result.preview.hostEmail}
+                    {result.guests} guests · {result.preview.capacity} seats · report to{" "}
+                    {result.preview.hostEmail}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-2 text-sm text-basil">
@@ -188,25 +242,34 @@ export function UploadClient() {
                 ].map((x) => (
                   <div key={x.k} className="rounded-2xl border border-[var(--hairline)] p-4">
                     <div className="eyebrow !text-[10px]">{x.k}</div>
-                    <div className="tnum mt-1 text-sm">{x.v ? formatIST(new Date(x.v)) : "Not possible in this window"}</div>
+                    <div className="tnum mt-1 text-sm">
+                      {x.v ? formatIST(new Date(x.v)) : "Not possible in this window"}
+                    </div>
                   </div>
                 ))}
               </div>
               <p className="mt-3 text-xs text-ink-faint">
-                If you begin now. Reminders every {result.preview.gapMin} min{result.preview.gapDefaulted ? " (default)" : ""}; window {result.preview.windowMin} min.
+                If you begin now. Reminders every {result.preview.gapMin} min
+                {result.preview.gapDefaulted ? " (default)" : ""}; window {result.preview.windowMin}{" "}
+                min.
               </p>
               {result.warnings.length > 0 && (
                 <ul className="mt-6 space-y-2" aria-label="Warnings">
                   {result.warnings.map((w, i) => (
-                    <li key={i} className="flex gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--brass-2)_18%,transparent)] px-4 py-3 text-sm">
-                      <AlertTriangle size={16} className="mt-0.5 shrink-0 text-brass-text" /> {w.message}
+                    <li
+                      key={i}
+                      className="flex gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--brass-2)_18%,transparent)] px-4 py-3 text-sm"
+                    >
+                      <AlertTriangle size={16} className="mt-0.5 shrink-0 text-brass-text" />{" "}
+                      {w.message}
                     </li>
                   ))}
                 </ul>
               )}
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <MagneticButton onClick={begin} disabled={phase === "starting"}>
-                  {phase === "starting" ? <Loader2 className="animate-spin" size={16} /> : null} Begin RSVPs
+                  {phase === "starting" ? <Loader2 className="animate-spin" size={16} /> : null}{" "}
+                  Begin RSVPs
                 </MagneticButton>
                 <MagneticButton variant="ghost" onClick={reset}>
                   Choose another file
@@ -226,7 +289,13 @@ export function UploadClient() {
                 </thead>
                 <tbody>
                   {result.preview.guests.map((g, i) => (
-                    <motion.tr key={g.guestId} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i * 0.02, 0.6) }} className="border-t border-[var(--hairline)]">
+                    <motion.tr
+                      key={g.guestId}
+                      initial={reduce ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: Math.min(i * 0.02, 0.6) }}
+                      className="border-t border-[var(--hairline)]"
+                    >
                       <td className="tnum px-5 py-3 text-ink-soft">{g.guestId}</td>
                       <td className="px-5 py-3">
                         <span className="mr-2">{g.name}</span>

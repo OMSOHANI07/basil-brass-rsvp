@@ -6,7 +6,10 @@ import { tick } from "@/lib/engine/scheduler";
 import { events } from "@/lib/store/schema";
 
 export function json(data: unknown, init: ResponseInit = {}) {
-  return NextResponse.json(data, { ...init, headers: { "Cache-Control": "no-store", ...(init.headers ?? {}) } });
+  return NextResponse.json(data, {
+    ...init,
+    headers: { "Cache-Control": "no-store", ...(init.headers ?? {}) },
+  });
 }
 
 export function clientIp(req: Request): string {
@@ -27,7 +30,10 @@ export async function lazyTick(ctx: Ctx, runId?: string) {
   lastLazy.set(key, now);
   try {
     if (runId) {
-      const [run] = await ctx.db.select({ status: events.status }).from(events).where(eq(events.runId, runId));
+      const [run] = await ctx.db
+        .select({ status: events.status })
+        .from(events)
+        .where(eq(events.runId, runId));
       if (run?.status !== "ACTIVE") return;
     }
     await tick(ctx, "lazy", runId);

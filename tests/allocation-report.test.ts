@@ -2,9 +2,23 @@ import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { Scenario, T0, att, dec } from "./helpers/harness";
 import { defaultEvent, guestsN, type Cell } from "./helpers/workbook";
-import { allocate, checkInvariants, priorityOrder, CapacityViolationError } from "@/lib/engine/allocator";
+import {
+  allocate,
+  checkInvariants,
+  priorityOrder,
+  CapacityViolationError,
+} from "@/lib/engine/allocator";
 import { independentAllocation } from "@/lib/evals/hard";
-import { DIET_RE, LINE_RE, TOTAL_RE, dietCounts, dietLabel, formatReport, reportCsv, seatedPeopleOf } from "@/lib/report/final";
+import {
+  DIET_RE,
+  LINE_RE,
+  TOTAL_RE,
+  dietCounts,
+  dietLabel,
+  formatReport,
+  reportCsv,
+  seatedPeopleOf,
+} from "@/lib/report/final";
 import { runClose } from "@/lib/engine/close";
 import { outbound } from "@/lib/store/schema";
 
@@ -16,7 +30,12 @@ async function setup(cap: number, guests: Cell[][]) {
   const r = await s.uploadSpec({ guests, events: [defaultEvent({ cap })] });
   expect(r.ok).toBe(true);
 }
-const G = (id: string, vip = false): Cell[] => [id, `Name ${id}`, `${id.toLowerCase()}@x.test`, vip ? "Yes" : "No"];
+const G = (id: string, vip = false): Cell[] => [
+  id,
+  `Name ${id}`,
+  `${id.toLowerCase()}@x.test`,
+  vip ? "Yes" : "No",
+];
 
 describe("Capacity and allocation (TC-A)", () => {
   it("TC-A01 under capacity: cap 10, sizes 2,1,3 -> all ATTENDING, total 6", async () => {
@@ -25,7 +44,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(2, "G002", "b", att(0));
     await s.reply(3, "G003", "c", att(2));
     await s.runUntil(91);
-    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\nG003 \| ATTENDING \| 3\n\nTotal headcount: 6/);
+    expect(await s.report()).toMatch(
+      /G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\nG003 \| ATTENDING \| 3\n\nTotal headcount: 6/,
+    );
     await s.assertFamilyA();
   });
 
@@ -57,8 +78,12 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(1, "G001", "a", att(1));
     await s.reply(80, "G002", "b", att(0));
     await s.runUntil(91);
-    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 1\nG002 \| ATTENDING \| 1\n\nTotal headcount: 2/);
-    expect((await s.outbound()).filter((o) => o.type === "PARTIAL").map((o) => o.guestId)).toEqual(["G001"]);
+    expect(await s.report()).toMatch(
+      /G001 \| ATTENDING \| 1\nG002 \| ATTENDING \| 1\n\nTotal headcount: 2/,
+    );
+    expect((await s.outbound()).filter((o) => o.type === "PARTIAL").map((o) => o.guestId)).toEqual([
+      "G001",
+    ]);
     await s.assertFamilyA();
   });
 
@@ -68,7 +93,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(2, "G002", "b", att(1));
     await s.reply(3, "G003", "c", att(0));
     await s.runUntil(91);
-    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 3\nG002 \| ATTENDING \| 1\nG003 \| WAITLISTED \| 0\n\nTotal headcount: 4/);
+    expect(await s.report()).toMatch(
+      /G001 \| ATTENDING \| 3\nG002 \| ATTENDING \| 1\nG003 \| WAITLISTED \| 0\n\nTotal headcount: 4/,
+    );
     await s.assertFamilyA();
   });
 
@@ -77,8 +104,14 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(1, "G001", "coming with wife and son", att(2));
     await s.runUntil(91);
     expect(await s.report()).toContain("G001 | ATTENDING | 2");
-    expect((await s.outbound()).some((o) => o.type === "PARTIAL" && o.guestId === "G001")).toBe(true);
-    expect((await s.noticeEmails()).some((n) => n.body.includes("G001") && n.body.includes("partly seated"))).toBe(true);
+    expect((await s.outbound()).some((o) => o.type === "PARTIAL" && o.guestId === "G001")).toBe(
+      true,
+    );
+    expect(
+      (await s.noticeEmails()).some(
+        (n) => n.body.includes("G001") && n.body.includes("partly seated"),
+      ),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -87,7 +120,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(1, "G001", "with wife", att(1));
     await s.reply(2, "G002", "with wife", att(1));
     await s.runUntil(91);
-    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\n\nTotal headcount: 3/);
+    expect(await s.report()).toMatch(
+      /G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\n\nTotal headcount: 3/,
+    );
     await s.assertFamilyA();
   });
 
@@ -97,8 +132,12 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(5, "G002", "b", att(0));
     await s.runUntil(91);
     expect(await s.report()).toMatch(/G001 \| ATTENDING \| 2\nG002 \| WAITLISTED \| 0/);
-    expect((await s.outbound()).filter((o) => o.type === "WAITLIST").map((o) => o.guestId)).toEqual(["G002"]);
-    expect((await s.noticeEmails()).some((n) => n.body.includes("G002 Name G002 (VIP): WAITLISTED"))).toBe(true);
+    expect((await s.outbound()).filter((o) => o.type === "WAITLIST").map((o) => o.guestId)).toEqual(
+      ["G002"],
+    );
+    expect(
+      (await s.noticeEmails()).some((n) => n.body.includes("G002 Name G002 (VIP): WAITLISTED")),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -110,7 +149,9 @@ describe("Capacity and allocation (TC-A)", () => {
     const p = (await s.outbound()).find((o) => o.type === "PARTIAL")!;
     expect(p.body).toContain("with 5 seat(s) in total");
     expect(p.body).toContain("3 of the people you planned to bring are on the waitlist");
-    expect((await s.noticeEmails()).some((n) => n.subject.endsWith("party larger than the venue"))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some((n) => n.subject.endsWith("party larger than the venue")),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -120,8 +161,12 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(6, "G002", "b", att(1));
     await s.reply(1, "G003", "c", att(0));
     await s.runUntil(91);
-    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\nG003 \| WAITLISTED \| 0\n\nTotal headcount: 3/);
-    const n = (await s.noticeEmails()).find((x) => x.subject.endsWith("waitlist and partly seated parties"))!;
+    expect(await s.report()).toMatch(
+      /G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\nG003 \| WAITLISTED \| 0\n\nTotal headcount: 3/,
+    );
+    const n = (await s.noticeEmails()).find((x) =>
+      x.subject.endsWith("waitlist and partly seated parties"),
+    )!;
     expect(n.body).toContain("G002");
     expect(n.body).toContain("G003");
     await s.assertFamilyA();
@@ -143,7 +188,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(50, "G001", "adding wife", att(1));
     await s.runUntil(91);
     expect((await s.guest("G001")).replyTime!.getTime()).toBe(T0 + 60_000);
-    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\n\nTotal headcount: 3/);
+    expect(await s.report()).toMatch(
+      /G001 \| ATTENDING \| 2\nG002 \| ATTENDING \| 1\n\nTotal headcount: 3/,
+    );
     await s.assertFamilyA();
   });
 
@@ -152,7 +199,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(1, "G002", "b", att(1));
     await s.runUntil(91);
     expect(await s.report()).toMatch(/G001 \| NO_REPLY \| 0\nG002 \| ATTENDING \| 2/);
-    expect((await s.outbound()).filter((o) => o.type === "ESCALATION").map((o) => o.subject)).toEqual(["[EV-T] ESCALATION [G001]"]);
+    expect(
+      (await s.outbound()).filter((o) => o.type === "ESCALATION").map((o) => o.subject),
+    ).toEqual(["[EV-T] ESCALATION [G001]"]);
     await s.assertFamilyA();
   });
 
@@ -176,7 +225,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.reply(2, "G002", "b", att(2, [["VEGETARIAN"], ["JAIN"], ["VEGAN"]]));
     await s.reply(3, "G003", "c", att(0, [["VEGAN"]]));
     await s.runUntil(91);
-    expect(await s.report()).toBe("G001 | ATTENDING | 1\nG002 | ATTENDING | 2\nG003 | WAITLISTED | 0\n\nTotal headcount: 3\n\nDietary requirements:\nJain: 1\nNone: 1\nVegetarian: 1\n");
+    expect(await s.report()).toBe(
+      "G001 | ATTENDING | 1\nG002 | ATTENDING | 2\nG003 | WAITLISTED | 0\n\nTotal headcount: 3\n\nDietary requirements:\nJain: 1\nNone: 1\nVegetarian: 1\n",
+    );
     await s.assertFamilyA();
   });
 
@@ -186,7 +237,9 @@ describe("Capacity and allocation (TC-A)", () => {
     await s.runUntil(91);
     const p = (await s.outbound()).filter((o) => o.type === "PARTIAL");
     expect(p).toHaveLength(1);
-    expect(p[0].subject).toBe("[EV-T] Your seat is confirmed - some of your guests are on the waitlist");
+    expect(p[0].subject).toBe(
+      "[EV-T] Your seat is confirmed - some of your guests are on the waitlist",
+    );
     expect(p[0].body).toContain("your seat at Test Dinner is confirmed, with 2 seat(s) in total");
     expect(p[0].body).toContain("2 of the people you planned to bring are on the waitlist");
     await s.assertFamilyA();
@@ -204,11 +257,20 @@ describe("Capacity and allocation (TC-A)", () => {
 
   it("TC-A18 opted-out guest split: seated count applied; no PARTIAL email; host notice (DEC-05, X-63)", async () => {
     await setup(2, [G("G001")]);
-    await s.reply(1, "G001", "coming with 2 friends, unsubscribe me", att(2, [], { opt_out: true }));
+    await s.reply(
+      1,
+      "G001",
+      "coming with 2 friends, unsubscribe me",
+      att(2, [], { opt_out: true }),
+    );
     await s.runUntil(91);
     expect(await s.report()).toContain("G001 | ATTENDING | 2");
     expect((await s.outbound()).filter((o) => o.type === "PARTIAL")).toEqual([]);
-    expect((await s.noticeEmails()).some((n) => n.subject.endsWith("opted-out guests to tell personally"))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some((n) =>
+        n.subject.endsWith("opted-out guests to tell personally"),
+      ),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 });
@@ -218,7 +280,9 @@ describe("VIP escalation (TC-E)", () => {
     await setup(10, [G("G001"), G("G002"), G("G003"), G("G004", true)]);
     await s.runUntil(91);
     expect(await s.guestLog("G004")).toEqual(["INVITE@0", "REMINDER@20", "REMINDER@40"]);
-    expect((await s.outbound()).find((o) => o.type === "ESCALATION")!.subject).toBe("[EV-T] ESCALATION [G004]");
+    expect((await s.outbound()).find((o) => o.type === "ESCALATION")!.subject).toBe(
+      "[EV-T] ESCALATION [G004]",
+    );
     expect(await s.report()).toContain("G004 | NO_REPLY | 0");
     await s.assertFamilyA();
   });
@@ -226,7 +290,9 @@ describe("VIP escalation (TC-E)", () => {
   it("TC-E02 two silent VIPs G002, G004: two separate escalation emails", async () => {
     await setup(10, [G("G001"), G("G002", true), G("G003"), G("G004", true)]);
     await s.runUntil(91);
-    expect((await s.outbound()).filter((o) => o.type === "ESCALATION").map((o) => o.subject)).toEqual(["[EV-T] ESCALATION [G002]", "[EV-T] ESCALATION [G004]"]);
+    expect(
+      (await s.outbound()).filter((o) => o.type === "ESCALATION").map((o) => o.subject),
+    ).toEqual(["[EV-T] ESCALATION [G002]", "[EV-T] ESCALATION [G004]"]);
     await s.assertFamilyA();
   });
 
@@ -260,15 +326,24 @@ describe("VIP escalation (TC-E)", () => {
     });
     await s.runUntil(91);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0"]);
-    expect((await s.outbound()).filter((o) => o.subject === "[EV-T] ESCALATION [G001]")).toHaveLength(1);
-    expect((await s.noticeEmails()).some((n) => n.subject.includes("bounced") || n.body.includes("bounced"))).toBe(true);
+    expect(
+      (await s.outbound()).filter((o) => o.subject === "[EV-T] ESCALATION [G001]"),
+    ).toHaveLength(1);
+    expect(
+      (await s.noticeEmails()).some(
+        (n) => n.subject.includes("bounced") || n.body.includes("bounced"),
+      ),
+    ).toBe(true);
     expect(await s.report()).toContain("G001 | NO_REPLY | 0");
     await s.assertFamilyA();
   });
 
   it("TC-E05 extra: permanent SMTP failure on a VIP reminder marks the guest bounced (X-41)", async () => {
     s = await Scenario.create();
-    s.transport.failWhen((m) => m.to === "g001@x.test" && m.subject.includes("Reminder"), "permanent");
+    s.transport.failWhen(
+      (m) => m.to === "g001@x.test" && m.subject.includes("Reminder"),
+      "permanent",
+    );
     await s.uploadSpec({ guests: [G("G001", true)], events: [defaultEvent()] });
     await s.runUntil(91);
     expect((await s.guest("G001")).bounced).toBe(true);
@@ -293,7 +368,9 @@ describe("VIP escalation (TC-E)", () => {
     const esc = (await s.outbound()).find((o) => o.type === "ESCALATION")!;
     expect(esc.body).toContain("VIP G001 Name G001 <g001@x.test> has not replied");
     expect(esc.body).toContain("invite Tue 1 Dec 2026, 10:00 AM IST");
-    expect(esc.body).toContain("reminders Tue 1 Dec 2026, 10:20 AM IST, Tue 1 Dec 2026, 10:40 AM IST");
+    expect(esc.body).toContain(
+      "reminders Tue 1 Dec 2026, 10:20 AM IST, Tue 1 Dec 2026, 10:40 AM IST",
+    );
     expect(esc.body).toMatch(/not counted/i);
     expect(esc.body).toContain("Seats still free: 7");
     expect(esc.html).toBeNull();
@@ -317,14 +394,20 @@ describe("Final report (TC-F)", () => {
     await s.reply(2, "G002", "b", dec());
     await s.runUntil(91);
     const lines = (await s.report())!.split("\n\n")[0].split("\n");
-    for (const l of lines) expect(l).toMatch(/^\S+ \| (ATTENDING|DECLINED|WAITLISTED|NO_REPLY) \| \d+$/);
+    for (const l of lines)
+      expect(l).toMatch(/^\S+ \| (ATTENDING|DECLINED|WAITLISTED|NO_REPLY) \| \d+$/);
     await s.assertFamilyA();
   });
 
   it("TC-F03 roster order G003, G001, G002 -> lines in that order, each once", async () => {
     await setup(10, [G("G003"), G("G001"), G("G002")]);
     await s.runUntil(91);
-    expect((await s.report())!.split("\n").slice(0, 3).map((l) => l.split(" ")[0])).toEqual(["G003", "G001", "G002"]);
+    expect(
+      (await s.report())!
+        .split("\n")
+        .slice(0, 3)
+        .map((l) => l.split(" ")[0]),
+    ).toEqual(["G003", "G001", "G002"]);
     await s.assertFamilyA();
   });
 
@@ -351,8 +434,22 @@ describe("Final report (TC-F)", () => {
   });
 
   it("TC-F06 dietary block: labels, counts, None included, reconciles, sorted by count desc then label", () => {
-    const counts = dietCounts([{ diet: ["VEGETARIAN"] }, { diet: ["NONE"] }, { diet: [] }, { diet: ["VEGAN", "NUT_ALLERGY"] }, { diet: ["OTHER:no onion"] }, { diet: ["GLUTEN_FREE"] }]);
-    expect(counts).toEqual([["None", 2], ["Gluten-free", 1], ["Nut allergy", 1], ["Other (no onion)", 1], ["Vegan", 1], ["Vegetarian", 1]]);
+    const counts = dietCounts([
+      { diet: ["VEGETARIAN"] },
+      { diet: ["NONE"] },
+      { diet: [] },
+      { diet: ["VEGAN", "NUT_ALLERGY"] },
+      { diet: ["OTHER:no onion"] },
+      { diet: ["GLUTEN_FREE"] },
+    ]);
+    expect(counts).toEqual([
+      ["None", 2],
+      ["Gluten-free", 1],
+      ["Nut allergy", 1],
+      ["Other (no onion)", 1],
+      ["Vegan", 1],
+      ["Vegetarian", 1],
+    ]);
     expect(dietLabel("SHELLFISH_ALLERGY")).toBe("Shellfish allergy");
     expect(dietLabel("LACTOSE_FREE")).toBe("Lactose-free");
     expect(dietLabel("weird")).toBe("Other (weird)");
@@ -362,7 +459,9 @@ describe("Final report (TC-F)", () => {
   it("TC-F07 nobody replies: all NO_REPLY; Total 0; dietary block is exactly 'None: 0'", async () => {
     await setup(10, guestsN(3));
     await s.runUntil(91);
-    expect(await s.report()).toBe("G001 | NO_REPLY | 0\nG002 | NO_REPLY | 0\nG003 | NO_REPLY | 0\n\nTotal headcount: 0\n\nDietary requirements:\nNone: 0\n");
+    expect(await s.report()).toBe(
+      "G001 | NO_REPLY | 0\nG002 | NO_REPLY | 0\nG003 | NO_REPLY | 0\n\nTotal headcount: 0\n\nDietary requirements:\nNone: 0\n",
+    );
     await s.assertFamilyA();
   });
 
@@ -370,7 +469,9 @@ describe("Final report (TC-F)", () => {
     await setup(10, guestsN(2));
     await s.runUntil(91);
     const rep = (await s.outbound()).find((o) => o.type === "FINAL_REPORT")!;
-    expect(rep.sentAt!.getTime() - (await s.event()).closeAt!.getTime()).toBeLessThanOrEqual(60_000);
+    expect(rep.sentAt!.getTime() - (await s.event()).closeAt!.getTime()).toBeLessThanOrEqual(
+      60_000,
+    );
   });
 
   it("TC-F09 idempotent close: run close twice -> one report, one escalation each, one waitlist each", async () => {
@@ -402,7 +503,9 @@ describe("Final report (TC-F)", () => {
     await s.runUntil(91);
     const reps = await s.db.select().from(outbound);
     expect(reps.filter((o) => o.type === "FINAL_REPORT" && o.guestId !== "HOST")).toEqual([]);
-    expect(s.transport.sent.filter((m) => m.subject.endsWith("Final headcount")).map((m) => m.to)).toEqual(["host@bb.test"]);
+    expect(
+      s.transport.sent.filter((m) => m.subject.endsWith("Final headcount")).map((m) => m.to),
+    ).toEqual(["host@bb.test"]);
   });
 
   it("TC-F12 late reply after report (T95): report unchanged; host notice (D-13, F-09)", async () => {
@@ -410,29 +513,45 @@ describe("Final report (TC-F)", () => {
     await s.reply(95, "G001", "Yes I'm coming!", att(0));
     await s.runUntil(96);
     expect(await s.report()).toContain("G001 | NO_REPLY | 0");
-    expect((await s.noticeEmails()).some((n) => n.subject.endsWith("reply received after close") && n.body.includes("Yes I'm coming!"))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some(
+        (n) =>
+          n.subject.endsWith("reply received after close") && n.body.includes("Yes I'm coming!"),
+      ),
+    ).toBe(true);
     expect((await s.inboundRows())[0].kind).toBe("LATE");
     await s.assertFamilyA();
   });
 
   it("TC-F07 extra: report CSV (F-07) escapes fields", () => {
-    expect(reportCsv([{ guestId: "G1", name: 'A "B", C', status: "ATTENDING", count: 2, diets: "Vegan" }])).toBe('guest_id,name,status,count,diets\nG1,"A ""B"", C",ATTENDING,2,Vegan\n');
+    expect(
+      reportCsv([
+        { guestId: "G1", name: 'A "B", C', status: "ATTENDING", count: 2, diets: "Vegan" },
+      ]),
+    ).toBe('guest_id,name,status,count,diets\nG1,"A ""B"", C",ATTENDING,2,Vegan\n');
   });
 });
 
 describe("Allocator properties (fast-check)", () => {
   const partyArb = fc.array(
-    fc.record({ vip: fc.boolean(), replyTime: fc.integer({ min: 0, max: 100 }), plusOnes: fc.integer({ min: 0, max: 12 }) }),
+    fc.record({
+      vip: fc.boolean(),
+      replyTime: fc.integer({ min: 0, max: 100 }),
+      plusOnes: fc.integer({ min: 0, max: 12 }),
+    }),
     { minLength: 0, maxLength: 40 },
   );
-  const toParties = (ps: { vip: boolean; replyTime: number; plusOnes: number }[]) => ps.map((p, i) => ({ ...p, guestId: `G${i}`, row: i }));
+  const toParties = (ps: { vip: boolean; replyTime: number; plusOnes: number }[]) =>
+    ps.map((p, i) => ({ ...p, guestId: `G${i}`, row: i }));
 
   it("TC-A17 property: capacity never exceeded; waitlist exists => headcount == capacity", () => {
     fc.assert(
       fc.property(partyArb, fc.integer({ min: 1, max: 60 }), (ps, cap) => {
         const { result, headcount } = allocate(toParties(ps), cap);
         expect(headcount).toBeLessThanOrEqual(cap);
-        const wait = [...result.values()].some((r) => r.status === "WAITLISTED" || r.waitlistedPlusOnes > 0);
+        const wait = [...result.values()].some(
+          (r) => r.status === "WAITLISTED" || r.waitlistedPlusOnes > 0,
+        );
         if (wait) expect(headcount).toBe(cap);
       }),
       { numRuns: 400 },
@@ -459,7 +578,16 @@ describe("Allocator properties (fast-check)", () => {
         }
         expect(splits).toBeLessThanOrEqual(1);
         // independent implementation agrees (E-A08)
-        const indep = independentAllocation(parties.map((p) => ({ id: p.guestId, vip: p.vip, t: p.replyTime, row: p.row, size: 1 + p.plusOnes })), cap);
+        const indep = independentAllocation(
+          parties.map((p) => ({
+            id: p.guestId,
+            vip: p.vip,
+            t: p.replyTime,
+            row: p.row,
+            size: 1 + p.plusOnes,
+          })),
+          cap,
+        );
         for (const p of parties) expect(result.get(p.guestId)!.seats).toBe(indep.get(p.guestId));
       }),
       { numRuns: 400 },
@@ -467,36 +595,60 @@ describe("Allocator properties (fast-check)", () => {
   });
 
   it("TC-F02 property: report grammar (Appendix B regexes) always matches", () => {
-    const dietArb = fc.constantFrom("NONE", "VEGAN", "VEGETARIAN", "JAIN", "NUT_ALLERGY", "OTHER:no garlic");
+    const dietArb = fc.constantFrom(
+      "NONE",
+      "VEGAN",
+      "VEGETARIAN",
+      "JAIN",
+      "NUT_ALLERGY",
+      "OTHER:no garlic",
+    );
     fc.assert(
-      fc.property(partyArb, fc.integer({ min: 1, max: 40 }), fc.array(dietArb, { minLength: 50, maxLength: 50 }), (ps, cap, diets) => {
-        const parties = toParties(ps);
-        const { result } = allocate(parties, cap);
-        const seated: { diet: string[] }[] = [];
-        const lines = parties.map((p) => {
-          const r = result.get(p.guestId)!;
-          for (let i = 0; i < r.seats; i++) seated.push({ diet: [diets[(i + p.row) % diets.length]] });
-          return { guestId: p.guestId, status: r.status, count: r.seats };
-        });
-        const text = formatReport(lines, seated);
-        const parts = text.split("\n");
-        parties.forEach((_, i) => expect(parts[i]).toMatch(LINE_RE));
-        expect(parts[parties.length]).toBe("");
-        expect(parts[parties.length + 1]).toMatch(TOTAL_RE);
-        expect(parts[parties.length + 3]).toBe("Dietary requirements:");
-        const dietLines = parts.slice(parties.length + 4, -1);
-        expect(dietLines.length).toBeGreaterThan(0);
-        for (const d of dietLines) expect(d).toMatch(DIET_RE);
-        expect(text.endsWith("\n")).toBe(true);
-      }),
+      fc.property(
+        partyArb,
+        fc.integer({ min: 1, max: 40 }),
+        fc.array(dietArb, { minLength: 50, maxLength: 50 }),
+        (ps, cap, diets) => {
+          const parties = toParties(ps);
+          const { result } = allocate(parties, cap);
+          const seated: { diet: string[] }[] = [];
+          const lines = parties.map((p) => {
+            const r = result.get(p.guestId)!;
+            for (let i = 0; i < r.seats; i++)
+              seated.push({ diet: [diets[(i + p.row) % diets.length]] });
+            return { guestId: p.guestId, status: r.status, count: r.seats };
+          });
+          const text = formatReport(lines, seated);
+          const parts = text.split("\n");
+          parties.forEach((_, i) => expect(parts[i]).toMatch(LINE_RE));
+          expect(parts[parties.length]).toBe("");
+          expect(parts[parties.length + 1]).toMatch(TOTAL_RE);
+          expect(parts[parties.length + 3]).toBe("Dietary requirements:");
+          const dietLines = parts.slice(parties.length + 4, -1);
+          expect(dietLines.length).toBeGreaterThan(0);
+          for (const d of dietLines) expect(d).toMatch(DIET_RE);
+          expect(text.endsWith("\n")).toBe(true);
+        },
+      ),
       { numRuns: 300 },
     );
   });
 
   it("TC-A17 allocator guards: capacity violation raises (X-64)", () => {
-    expect(() => checkInvariants(new Map([["a", { status: "ATTENDING", seats: 3, waitlistedPlusOnes: 0 }]]), 2)).toThrow(CapacityViolationError);
     expect(() =>
-      checkInvariants(new Map([["a", { status: "ATTENDING", seats: 1, waitlistedPlusOnes: 0 }], ["b", { status: "WAITLISTED", seats: 0, waitlistedPlusOnes: 0 }]]), 2),
+      checkInvariants(
+        new Map([["a", { status: "ATTENDING", seats: 3, waitlistedPlusOnes: 0 }]]),
+        2,
+      ),
+    ).toThrow(CapacityViolationError);
+    expect(() =>
+      checkInvariants(
+        new Map([
+          ["a", { status: "ATTENDING", seats: 1, waitlistedPlusOnes: 0 }],
+          ["b", { status: "WAITLISTED", seats: 0, waitlistedPlusOnes: 0 }],
+        ]),
+        2,
+      ),
     ).toThrow(/seats left empty/);
   });
 });

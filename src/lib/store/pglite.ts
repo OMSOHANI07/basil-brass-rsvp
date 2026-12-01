@@ -5,7 +5,9 @@ import { migrationStatements } from "./migrations";
 import type { Db } from "./types";
 
 /** In-memory (or directory-backed) Postgres with the SAME schema, for tests and local dev. */
-export async function createPgliteDb(dataDir?: string): Promise<{ db: Db; close: () => Promise<void> }> {
+export async function createPgliteDb(
+  dataDir?: string,
+): Promise<{ db: Db; close: () => Promise<void> }> {
   const client = new PGlite(dataDir);
   await client.waitReady;
   await client.exec(`CREATE TABLE IF NOT EXISTS __migrations (stmt_hash text primary key)`);

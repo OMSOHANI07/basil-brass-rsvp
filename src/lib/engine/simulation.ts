@@ -18,7 +18,8 @@ export class SimulationOnlyError extends Error {
 async function simRun(ctx: Ctx, runId: string) {
   const [run] = await ctx.db.select().from(events).where(eq(events.runId, runId));
   if (!run) throw new Error("event not found");
-  if (run.mailMode !== "simulation" || ctx.transport.mode !== "simulation") throw new SimulationOnlyError();
+  if (run.mailMode !== "simulation" || ctx.transport.mode !== "simulation")
+    throw new SimulationOnlyError();
   return run;
 }
 
@@ -32,7 +33,10 @@ export async function simReply(
   opts: { autoReply?: boolean; calendar?: "ACCEPTED" | "DECLINED" | "TENTATIVE" } = {},
 ) {
   const run = await simRun(ctx, runId);
-  const [g] = await ctx.db.select().from(guests).where(and(eq(guests.runId, runId), eq(guests.guestId, guestId)));
+  const [g] = await ctx.db
+    .select()
+    .from(guests)
+    .where(and(eq(guests.runId, runId), eq(guests.guestId, guestId)));
   if (!g) throw new Error("guest not found");
   const now = eventCtx(ctx, run).clock.now();
   const headers: Record<string, string> = {};
@@ -41,7 +45,9 @@ export async function simReply(
     headers["references"] = g.inviteMessageId;
   }
   if (opts.autoReply) headers["auto-submitted"] = "auto-replied";
-  if (opts.calendar) headers["x-sim-calendar"] = `BEGIN:VCALENDAR\nMETHOD:REPLY\nBEGIN:VEVENT\nATTENDEE;PARTSTAT=${opts.calendar}:mailto:${g.emailNorm}\nEND:VEVENT\nEND:VCALENDAR`;
+  if (opts.calendar)
+    headers["x-sim-calendar"] =
+      `BEGIN:VCALENDAR\nMETHOD:REPLY\nBEGIN:VEVENT\nATTENDEE;PARTSTAT=${opts.calendar}:mailto:${g.emailNorm}\nEND:VEVENT\nEND:VCALENDAR`;
   await ctx.db.insert(simMailbox).values({
     messageId: `<sim-${now.getTime()}-${++seq}-${Math.random().toString(36).slice(2, 8)}@guest.basil-brass.test>`,
     fromAddr: g.emailNorm,
@@ -61,7 +67,14 @@ async function nextDue(ctx: Ctx, runId: string): Promise<Date | null> {
   const gs = await ctx.db.select().from(guests).where(eq(guests.runId, runId));
   let best = run.closeAt;
   for (const g of gs) {
-    if (g.state === "INVITED" && !g.firstReplyAt && !g.suppressed && !g.bounced && g.remindersSent < ctx.config.MAX_REMINDERS && g.lastEmailAt) {
+    if (
+      g.state === "INVITED" &&
+      !g.firstReplyAt &&
+      !g.suppressed &&
+      !g.bounced &&
+      g.remindersSent < ctx.config.MAX_REMINDERS &&
+      g.lastEmailAt
+    ) {
       const due = addMinutes(g.lastEmailAt, run.gapMin);
       if (due < best) best = due;
     }

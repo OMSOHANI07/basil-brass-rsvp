@@ -57,7 +57,11 @@ EXAMPLES (reply => JSON, abbreviated fields default to false/null)
 15. "I'm in, my manager Priya is also attending I think" => {"intent":"ATTENDING","plus_ones":0,"mentions_other_guests":true,"confidence":0.9}
 16. "Will attend; I'm diabetic and need sugar-free dessert, my husband is lactose intolerant and is coming too" => {"intent":"ATTENDING","plus_ones":1,"people":[{"who":"guest","diet":["DIABETIC"]},{"who":"plus_one_1","diet":["LACTOSE_FREE"]}],"confidence":0.95}`;
 
-export function userPrompt(replyText: string, clarificationQuestion: string | null, previousError: string | null): string {
+export function userPrompt(
+  replyText: string,
+  clarificationQuestion: string | null,
+  previousError: string | null,
+): string {
   const parts: string[] = [];
   if (clarificationQuestion) {
     parts.push(`This reply answers our clarification question: "${clarificationQuestion}"`);

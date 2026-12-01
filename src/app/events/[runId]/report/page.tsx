@@ -26,11 +26,20 @@ export default async function ReportPage({ params }: { params: Promise<{ runId: 
         </Link>
       </div>
       {run.reportText ? (
-        <MenuCard eventId={run.eventId} eventName={run.eventName} report={run.reportText} runId={runId} closedAt={run.reportSentAt ? formatIST(run.reportSentAt) : null} />
+        <MenuCard
+          eventId={run.eventId}
+          eventName={run.eventName}
+          report={run.reportText}
+          runId={runId}
+          closedAt={run.reportSentAt ? formatIST(run.reportSentAt) : null}
+        />
       ) : (
         <div className="panel mx-auto max-w-xl rounded-3xl p-12 text-center">
           <p className="font-display text-3xl">The menu is still being written.</p>
-          <p className="mt-2 text-ink-soft">The final headcount is prepared the moment RSVPs close{run.closeAt ? ` (${formatIST(run.closeAt)})` : ""}.</p>
+          <p className="mt-2 text-ink-soft">
+            The final headcount is prepared the moment RSVPs close
+            {run.closeAt ? ` (${formatIST(run.closeAt)})` : ""}.
+          </p>
         </div>
       )}
     </div>

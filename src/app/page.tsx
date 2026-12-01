@@ -2,9 +2,21 @@ import { Hero } from "@/components/Hero";
 import { MagneticButton, Reveal } from "@/components/ui";
 
 const steps = [
-  { n: "I", title: "Upload", body: "Drop the official Excel template: guests on one sheet, the evening on the other. We check every cell at once and tell you exactly what to fix — nobody is emailed until the list is right." },
-  { n: "II", title: "We handle every guest", body: "One invitation each, at most two gentle reminders, one clarifying question for a “maybe”. Declines and “please stop” are honoured forever. VIPs are seated first, then strictly in the order guests replied." },
-  { n: "III", title: "One perfect headcount", body: "When RSVPs close you receive a single plain email: one line per guest, the total including plus-ones, and every dietary requirement — counted for the people who actually have a seat." },
+  {
+    n: "I",
+    title: "Upload",
+    body: "Drop the official Excel template: guests on one sheet, the evening on the other. We check every cell at once and tell you exactly what to fix — nobody is emailed until the list is right.",
+  },
+  {
+    n: "II",
+    title: "We handle every guest",
+    body: "One invitation each, at most two gentle reminders, one clarifying question for a “maybe”. Declines and “please stop” are honoured forever. VIPs are seated first, then strictly in the order guests replied.",
+  },
+  {
+    n: "III",
+    title: "One perfect headcount",
+    body: "When RSVPs close you receive a single plain email: one line per guest, the total including plus-ones, and every dietary requirement — counted for the people who actually have a seat.",
+  },
 ];
 
 export default function Home() {
@@ -41,7 +53,11 @@ Total headcount: 2
 Dietary requirements:
 Vegetarian: 1
 None: 1`}</pre>
-            <p className="mx-auto mt-6 max-w-xl text-ink-soft">Exactly one of these per evening. A silent VIP gets a separate escalation, so the call stays yours. The caterer never hears from us — you forward the numbers when you are ready.</p>
+            <p className="mx-auto mt-6 max-w-xl text-ink-soft">
+              Exactly one of these per evening. A silent VIP gets a separate escalation, so the call
+              stays yours. The caterer never hears from us — you forward the numbers when you are
+              ready.
+            </p>
             <div className="mt-8">
               <MagneticButton href="/upload">Plan an evening</MagneticButton>
             </div>

@@ -28,7 +28,15 @@ export const EMAIL_TYPES = [
 ] as const;
 export type EmailType = (typeof EMAIL_TYPES)[number];
 
-export const GUEST_EMAIL_TYPES: EmailType[] = ["INVITE", "REMINDER", "CLARIFY", "WAITLIST", "PARTIAL", "ACK", "CONFIRM"];
+export const GUEST_EMAIL_TYPES: EmailType[] = [
+  "INVITE",
+  "REMINDER",
+  "CLARIFY",
+  "WAITLIST",
+  "PARTIAL",
+  "ACK",
+  "CONFIRM",
+];
 
 export type EventStatus = "ACTIVE" | "CLOSED";
 export type MailMode = "simulation" | "gmail" | "fake";

@@ -29,8 +29,14 @@ export const uploads = pgTable("uploads", {
   hostEmail: text("host_email"),
   accepted: boolean("accepted").notNull(),
   runId: uuid("run_id"),
-  errors: jsonb("errors").$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
-  warnings: jsonb("warnings").$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
+  errors: jsonb("errors")
+    .$type<unknown[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  warnings: jsonb("warnings")
+    .$type<unknown[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   guestCount: integer("guest_count").notNull().default(0),
   /** Whether a rejection email went to the host (IN-13) or errors were only returned (D-14). */
   hostNotified: boolean("host_notified").notNull().default(false),
@@ -58,7 +64,10 @@ export const events = pgTable(
     closedAt: ts("closed_at"),
     /** Allocation done & statuses frozen (close phase 1). */
     finalizedAt: ts("finalized_at"),
-    warnings: jsonb("warnings").$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
+    warnings: jsonb("warnings")
+      .$type<unknown[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     reportText: text("report_text"),
     reportSentAt: ts("report_sent_at"),
     freeSeats: integer("free_seats"),
@@ -73,7 +82,9 @@ export const events = pgTable(
     leaseUntil: ts("lease_until"),
   },
   (t) => [
-    uniqueIndex("events_active_event_id").on(t.eventId).where(sql`status = 'ACTIVE'`),
+    uniqueIndex("events_active_event_id")
+      .on(t.eventId)
+      .where(sql`status = 'ACTIVE'`),
     index("events_status").on(t.status),
   ],
 );
@@ -162,7 +173,10 @@ export const inbound = pgTable(
     receivedAt: ts("received_at").notNull(),
     subject: text("subject").notNull().default(""),
     raw: text("raw").notNull().default(""),
-    headers: jsonb("headers").$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
+    headers: jsonb("headers")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     cleanText: text("clean_text"),
     kind: text("kind").notNull(),
     matchedBy: text("matched_by"),
@@ -184,7 +198,10 @@ export const classifications = pgTable("classifications", {
   confidence: integer("confidence_pct").notNull(),
   latencyMs: integer("latency_ms").notNull(),
   tokens: integer("tokens").notNull().default(0),
-  rulesApplied: jsonb("rules_applied").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  rulesApplied: jsonb("rules_applied")
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   createdAt: ts("created_at").notNull(),
 });
 
@@ -248,7 +265,10 @@ export const simMailbox = pgTable("sim_mailbox", {
   toAddr: text("to_addr").notNull(),
   subject: text("subject").notNull(),
   body: text("body").notNull(),
-  headers: jsonb("headers").$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
+  headers: jsonb("headers")
+    .$type<Record<string, string>>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
   receivedAt: ts("received_at").notNull(),
   fetchedAt: ts("fetched_at"),
 });

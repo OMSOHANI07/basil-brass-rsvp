@@ -10,13 +10,24 @@ import path from "node:path";
 
 const spec = readFileSync("docs/spec.txt", "utf8");
 const ids = new Set<string>();
-for (const m of spec.matchAll(/\b(IN|OUT|INV|REM|RPL|CLR|DEC|CAP|WL|VIP|RPT|HOST|TIME|DATA)-\d{2}\b/g)) ids.add(m[0]);
+for (const m of spec.matchAll(
+  /\b(IN|OUT|INV|REM|RPL|CLR|DEC|CAP|WL|VIP|RPT|HOST|TIME|DATA)-\d{2}\b/g,
+))
+  ids.add(m[0]);
 for (const m of spec.matchAll(/\bD-\d{2}\b/g)) ids.add(m[0]);
 for (const m of spec.matchAll(/\bE-[ABCD]\d{2}\b/g)) ids.add(m[0]);
 for (const m of spec.matchAll(/\bX-\d{2}\b/g)) ids.add(m[0]);
 for (const m of spec.matchAll(/\bTC-[A-Z]\d{2}\b/g)) ids.add(m[0]);
 for (const m of spec.matchAll(/\bF-\d{2}\b/g)) ids.add(m[0]);
-const HISTORY = ["H-01 History lists every event newest first", "H-02 Rejected uploads listed with full errors and 0 guest emails", "H-03 Re-used event_id runs stay isolated", "H-04 Summary numbers equal the sum over events", "H-05 Search, filters, sort", "H-06 Event detail read-only with timeline replay", "H-07 Exports (history CSV, report txt/csv, audit)"];
+const HISTORY = [
+  "H-01 History lists every event newest first",
+  "H-02 Rejected uploads listed with full errors and 0 guest emails",
+  "H-03 Re-used event_id runs stay isolated",
+  "H-04 Summary numbers equal the sum over events",
+  "H-05 Search, filters, sort",
+  "H-06 Event detail read-only with timeline replay",
+  "H-07 Exports (history CSV, report txt/csv, audit)",
+];
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -29,7 +40,9 @@ function walk(dir: string): string[] {
   return out;
 }
 const srcFiles = walk("src").map((f) => [f, readFileSync(f, "utf8")] as const);
-const testFiles = [...walk("tests"), ...walk("e2e")].map((f) => [f, readFileSync(f, "utf8")] as const);
+const testFiles = [...walk("tests"), ...walk("e2e")].map(
+  (f) => [f, readFileSync(f, "utf8")] as const,
+);
 const evalReport = (() => {
   try {
     return readFileSync("evals/REPORT.md", "utf8") + readFileSync("sim/REPORT.md", "utf8");
@@ -38,7 +51,29 @@ const evalReport = (() => {
   }
 })();
 
-const OFF_FLAGS = new Set(["F-01", "F-02", "F-03", "F-05", "F-06", "F-08", "F-11", "F-12", "F-13", "F-14", "F-17", "F-18", "F-19", "F-20", "F-21", "F-22", "F-23", "F-25", "F-26", "F-28", "F-30"]);
+const OFF_FLAGS = new Set([
+  "F-01",
+  "F-02",
+  "F-03",
+  "F-05",
+  "F-06",
+  "F-08",
+  "F-11",
+  "F-12",
+  "F-13",
+  "F-14",
+  "F-17",
+  "F-18",
+  "F-19",
+  "F-20",
+  "F-21",
+  "F-22",
+  "F-23",
+  "F-25",
+  "F-26",
+  "F-28",
+  "F-30",
+]);
 
 function order(a: string, b: string) {
   const ka = a.replace(/\d+/, (d) => d.padStart(3, "0"));
@@ -53,20 +88,31 @@ for (const id of [...ids].sort(order)) {
   const impl = srcFiles.filter(([, t]) => re.test(t)).map(([f]) => f.replace(/^src\/lib\//, ""));
   const tests: string[] = [];
   for (const [f, t] of testFiles) {
-    for (const m of t.matchAll(/(?:it|test)\(\s*["'`]([^"'`]+)["'`]/g)) if (re.test(m[1])) tests.push(`${path.basename(f)}: ${m[1].slice(0, 70)}`);
+    for (const m of t.matchAll(/(?:it|test)\(\s*["'`]([^"'`]+)["'`]/g))
+      if (re.test(m[1])) tests.push(`${path.basename(f)}: ${m[1].slice(0, 70)}`);
   }
   let status = "⚙️";
   if (tests.length) status = "✅";
   else if (/^E-[BCD]/.test(id) && re.test(evalReport)) status = "✅";
   else if (OFF_FLAGS.has(id)) status = "⬜ off";
-  if (status === "⚙️" && /^(IN|OUT|INV|REM|RPL|CLR|DEC|CAP|WL|VIP|RPT|HOST|TIME|DATA|E-A|X|TC)-/.test(id)) missing++;
-  rows.push(`| ${id} | ${impl.slice(0, 4).join("<br>") || "—"} | ${tests.slice(0, 3).join("<br>") || "—"} | ${status} |`);
+  if (
+    status === "⚙️" &&
+    /^(IN|OUT|INV|REM|RPL|CLR|DEC|CAP|WL|VIP|RPT|HOST|TIME|DATA|E-A|X|TC)-/.test(id)
+  )
+    missing++;
+  rows.push(
+    `| ${id} | ${impl.slice(0, 4).join("<br>") || "—"} | ${tests.slice(0, 3).join("<br>") || "—"} | ${status} |`,
+  );
 }
 for (const h of HISTORY) {
   const id = h.slice(0, 4);
   const tests: string[] = [];
-  for (const [f, t] of testFiles) for (const m of t.matchAll(/(?:it|test)\(\s*["'`]([^"'`]+)["'`]/g)) if (m[1].includes(id)) tests.push(`${path.basename(f)}: ${m[1].slice(0, 70)}`);
-  rows.push(`| ${h} | history/, app/history | ${tests.slice(0, 3).join("<br>") || "—"} | ${tests.length ? "✅" : "⚙️"} |`);
+  for (const [f, t] of testFiles)
+    for (const m of t.matchAll(/(?:it|test)\(\s*["'`]([^"'`]+)["'`]/g))
+      if (m[1].includes(id)) tests.push(`${path.basename(f)}: ${m[1].slice(0, 70)}`);
+  rows.push(
+    `| ${h} | history/, app/history | ${tests.slice(0, 3).join("<br>") || "—"} | ${tests.length ? "✅" : "⚙️"} |`,
+  );
 }
 const md = `# Spec traceability
 

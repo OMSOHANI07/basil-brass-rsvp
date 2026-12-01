@@ -25,10 +25,15 @@ export class CapacityViolationError extends Error {
 }
 
 export function priorityOrder<T extends Party>(parties: T[]): T[] {
-  return [...parties].sort((a, b) => (a.vip === b.vip ? 0 : a.vip ? -1 : 1) || a.replyTime - b.replyTime || a.row - b.row);
+  return [...parties].sort(
+    (a, b) => (a.vip === b.vip ? 0 : a.vip ? -1 : 1) || a.replyTime - b.replyTime || a.row - b.row,
+  );
 }
 
-export function allocate(parties: Party[], capacity: number): { result: Map<string, Allocation>; free: number; headcount: number } {
+export function allocate(
+  parties: Party[],
+  capacity: number,
+): { result: Map<string, Allocation>; free: number; headcount: number } {
   const result = new Map<string, Allocation>();
   let free = capacity;
   for (const p of priorityOrder(parties)) {
@@ -51,10 +56,15 @@ export function allocate(parties: Party[], capacity: number): { result: Map<stri
 /** CAP-02 / X-64 and CAP-08 / E-A17 assertions over an allocation result; returns the headcount. */
 export function checkInvariants(result: Map<string, Allocation>, capacity: number): number {
   const headcount = [...result.values()].reduce((s, r) => s + r.seats, 0);
-  if (headcount > capacity) throw new CapacityViolationError(`headcount ${headcount} exceeds capacity ${capacity}`);
-  const anyWaitlisted = [...result.values()].some((r) => r.status === "WAITLISTED" || r.waitlistedPlusOnes > 0);
+  if (headcount > capacity)
+    throw new CapacityViolationError(`headcount ${headcount} exceeds capacity ${capacity}`);
+  const anyWaitlisted = [...result.values()].some(
+    (r) => r.status === "WAITLISTED" || r.waitlistedPlusOnes > 0,
+  );
   if (anyWaitlisted && headcount !== capacity) {
-    throw new CapacityViolationError(`seats left empty (${headcount}/${capacity}) while someone is waitlisted`);
+    throw new CapacityViolationError(
+      `seats left empty (${headcount}/${capacity}) while someone is waitlisted`,
+    );
   }
   return headcount;
 }

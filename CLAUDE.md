@@ -4,6 +4,7 @@ Contract: `docs/BasilBrass_RSVP_Build_Spec.pdf` v1.1 (text in `docs/spec.txt`). 
 Precedence: brief constraints > spec rules (incl. [DECISION]) > the build prompt. Conflicts go in `docs/DEVIATIONS.md`.
 
 ## Non-negotiables (re-check before every commit)
+
 1. Never contact the caterer: no caterer field, template or code path (OUT-03, D-01).
 2. Every subject starts with `[<event_id>] ` (OUT-01).
 3. Only `src/lib/mail/guard.ts#send` may call `MailTransport.send`; it enforces the allowlist (roster + host), one recipient (OUT-02).
@@ -19,6 +20,7 @@ Precedence: brief constraints > spec rules (incl. [DECISION]) > the build prompt
 13. No login anywhere. Safeguards: upload rate limit, Gmail send caps, masked emails, noindex.
 
 ## Code rules
+
 - Business logic lives in `src/lib/**`, pure TypeScript, no Next.js imports, injected `Ctx` (db, clock, transport, classifier, config, log).
 - Never call `Date.now()`/`new Date()` for business time outside `SystemClock` (`src/lib/clock.ts`).
 - Logs carry IDs only (DATA-03) — use `ctx.log`, never `console.log` with names/emails/reply text.
@@ -27,6 +29,7 @@ Precedence: brief constraints > spec rules (incl. [DECISION]) > the build prompt
 - Secrets only in `.env.local` (gitignored) and Vercel env. Scan before push: `pnpm secrets:scan`.
 
 ## Commands
+
 - `pnpm dev` — local app (PGlite in `.pglite/` when `DATABASE_URL` is unset)
 - `pnpm test` / `pnpm test:cov` — Vitest (PGlite in memory, mocked Gemini)
 - `pnpm test:e2e` — Playwright against a production build

@@ -10,6 +10,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ runId: 
   if (!/^[0-9a-f-]{36}$/.test(runId)) return new Response("not found", { status: 404 });
   const ctx = await getCtx();
   return new Response(await auditCsv(ctx.db, runId), {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="audit_${runId.slice(0, 8)}.csv"` },
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="audit_${runId.slice(0, 8)}.csv"`,
+    },
   });
 }

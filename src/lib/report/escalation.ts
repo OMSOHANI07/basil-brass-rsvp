@@ -8,12 +8,20 @@ export async function escalationFor(db: Db, run: EventRow, g: GuestRow): Promise
   const sent = await db
     .select({ type: outbound.type, sentAt: outbound.sentAt })
     .from(outbound)
-    .where(and(eq(outbound.runId, run.runId), eq(outbound.guestId, g.guestId), eq(outbound.status, "SENT")))
+    .where(
+      and(
+        eq(outbound.runId, run.runId),
+        eq(outbound.guestId, g.guestId),
+        eq(outbound.status, "SENT"),
+      ),
+    )
     .orderBy(asc(outbound.id));
   const autos = await db
     .select({ id: inbound.id })
     .from(inbound)
-    .where(and(eq(inbound.runId, run.runId), eq(inbound.guestId, g.guestId), eq(inbound.kind, "AUTO")))
+    .where(
+      and(eq(inbound.runId, run.runId), eq(inbound.guestId, g.guestId), eq(inbound.kind, "AUTO")),
+    )
     .limit(1);
   return escalationEmail({
     eventId: run.eventId,

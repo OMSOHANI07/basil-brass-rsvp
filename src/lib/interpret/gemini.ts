@@ -10,14 +10,27 @@ export class GeminiModel implements ModelClient {
   readonly promptVersion = PROMPT_VERSION;
   readonly name: string;
   private readonly ai: GoogleGenAI;
-  constructor(apiKey: string, model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL, private readonly timeoutMs = 15_000) {
+  constructor(
+    apiKey: string,
+    model = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+    private readonly timeoutMs = 15_000,
+  ) {
     this.ai = new GoogleGenAI({ apiKey });
     this.name = model;
   }
-  async generate(replyText: string, clarificationQuestion: string | null, previousError: string | null): Promise<ModelResponse> {
+  async generate(
+    replyText: string,
+    clarificationQuestion: string | null,
+    previousError: string | null,
+  ): Promise<ModelResponse> {
     const res = await this.ai.models.generateContent({
       model: this.name,
-      contents: [{ role: "user", parts: [{ text: userPrompt(replyText, clarificationQuestion, previousError) }] }],
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: userPrompt(replyText, clarificationQuestion, previousError) }],
+        },
+      ],
       config: {
         systemInstruction: SYSTEM_PROMPT,
         temperature: 0,

@@ -1,16 +1,37 @@
 "use client";
-import { animate, motion, useMotionValue, useReducedMotion, useSpring, type HTMLMotionProps } from "framer-motion";
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  type HTMLMotionProps,
+} from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Number that rolls to its value. */
-export function RollingNumber({ value, decimals = 0, suffix = "", className = "" }: { value: number; decimals?: number; suffix?: string; className?: string }) {
+export function RollingNumber({
+  value,
+  decimals = 0,
+  suffix = "",
+  className = "",
+}: {
+  value: number;
+  decimals?: number;
+  suffix?: string;
+  className?: string;
+}) {
   const reduce = useReducedMotion();
   const [shown, setShown] = useState(0);
   const prev = useRef(0);
   useEffect(() => {
     if (reduce) return;
-    const c = animate(prev.current, value, { duration: 1.1, ease: [0.22, 1, 0.36, 1], onUpdate: (v) => setShown(v) });
+    const c = animate(prev.current, value, {
+      duration: 1.1,
+      ease: [0.22, 1, 0.36, 1],
+      onUpdate: (v) => setShown(v),
+    });
     prev.current = value;
     return () => c.stop();
   }, [value, reduce]);
@@ -23,7 +44,24 @@ export function RollingNumber({ value, decimals = 0, suffix = "", className = ""
 }
 
 /** Primary button with a gentle magnetic hover. */
-export function MagneticButton({ children, href, onClick, disabled, variant = "primary", type = "button", className = "", ...rest }: { children: ReactNode; href?: string; onClick?: () => void; disabled?: boolean; variant?: "primary" | "ghost"; type?: "button" | "submit"; className?: string } & Omit<HTMLMotionProps<"span">, "children" | "onClick">) {
+export function MagneticButton({
+  children,
+  href,
+  onClick,
+  disabled,
+  variant = "primary",
+  type = "button",
+  className = "",
+  ...rest
+}: {
+  children: ReactNode;
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  variant?: "primary" | "ghost";
+  type?: "button" | "submit";
+  className?: string;
+} & Omit<HTMLMotionProps<"span">, "children" | "onClick">) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -44,19 +82,35 @@ export function MagneticButton({ children, href, onClick, disabled, variant = "p
       ? "bg-ink text-[var(--base)] shadow-[0_10px_30px_-12px_rgba(28,27,25,0.55)] hover:shadow-[0_14px_40px_-14px_rgba(176,141,87,0.7)]"
       : "border border-[var(--hairline-strong)] text-ink hover:bg-[var(--hairline)]";
   const inner = (
-    <motion.span style={{ x: sx, y: sy }} className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition-[box-shadow,background-color] duration-300 ${cls} ${disabled ? "pointer-events-none opacity-40" : ""} ${className}`} {...rest}>
+    <motion.span
+      style={{ x: sx, y: sy }}
+      className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition-[box-shadow,background-color] duration-300 ${cls} ${disabled ? "pointer-events-none opacity-40" : ""} ${className}`}
+      {...rest}
+    >
       {children}
     </motion.span>
   );
   if (href) {
     return (
-      <Link href={href} onMouseMove={onMove} onMouseLeave={reset} className="inline-block rounded-full">
+      <Link
+        href={href}
+        onMouseMove={onMove}
+        onMouseLeave={reset}
+        className="inline-block rounded-full"
+      >
         {inner}
       </Link>
     );
   }
   return (
-    <button type={type} onClick={onClick} disabled={disabled} onMouseMove={onMove} onMouseLeave={reset} className="inline-block rounded-full disabled:cursor-not-allowed">
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      onMouseMove={onMove}
+      onMouseLeave={reset}
+      className="inline-block rounded-full disabled:cursor-not-allowed"
+    >
       {inner}
     </button>
   );
@@ -76,9 +130,16 @@ const CHIP: Record<string, string> = {
 };
 
 export function StateChip({ state, pulse = false }: { state: string; pulse?: boolean }) {
-  const label = state === "NO_REPLY" ? "No reply" : state === "AWAITING" ? "Awaiting" : state.charAt(0) + state.slice(1).toLowerCase().replace("_", " ");
+  const label =
+    state === "NO_REPLY"
+      ? "No reply"
+      : state === "AWAITING"
+        ? "Awaiting"
+        : state.charAt(0) + state.slice(1).toLowerCase().replace("_", " ");
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${CHIP[state] ?? CHIP.AWAITING}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${CHIP[state] ?? CHIP.AWAITING}`}
+    >
       {pulse && <span className="pulse-dot size-1.5 rounded-full bg-basil" aria-hidden />}
       {label}
     </span>
@@ -86,10 +147,22 @@ export function StateChip({ state, pulse = false }: { state: string; pulse?: boo
 }
 
 export function VipBadge() {
-  return <span className="vip-shimmer inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.18em]">VIP</span>;
+  return (
+    <span className="vip-shimmer inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-[0.18em]">
+      VIP
+    </span>
+  );
 }
 
-export function Reveal({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
+export function Reveal({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: ReactNode;
+  delay?: number;
+  className?: string;
+}) {
   const reduce = useReducedMotion();
   return (
     <motion.div
@@ -109,7 +182,19 @@ export function Skeleton({ className = "" }: { className?: string }) {
 }
 
 /** Circular countdown to close. */
-export function CountdownRing({ start, end, now, size = 168, live = true }: { start: string | null; end: string | null; now: string; size?: number; live?: boolean }) {
+export function CountdownRing({
+  start,
+  end,
+  now,
+  size = 168,
+  live = true,
+}: {
+  start: string | null;
+  end: string | null;
+  now: string;
+  size?: number;
+  live?: boolean;
+}) {
   const base = useRef({ now: Date.parse(now), at: 0 });
   const [tick, setTick] = useState<number | null>(null);
   useEffect(() => {
@@ -117,10 +202,14 @@ export function CountdownRing({ start, end, now, size = 168, live = true }: { st
   }, [now]);
   useEffect(() => {
     if (!live) return;
-    const id = setInterval(() => setTick(base.current.now + (performance.now() - base.current.at)), 1000);
+    const id = setInterval(
+      () => setTick(base.current.now + (performance.now() - base.current.at)),
+      1000,
+    );
     return () => clearInterval(id);
   }, [live]);
-  const t = live && tick !== null && Math.abs(tick - Date.parse(now)) < 15_000 ? tick : Date.parse(now);
+  const t =
+    live && tick !== null && Math.abs(tick - Date.parse(now)) < 15_000 ? tick : Date.parse(now);
   const s = start ? Date.parse(start) : t;
   const e = end ? Date.parse(end) : t;
   const total = Math.max(1, e - s);
@@ -131,9 +220,21 @@ export function CountdownRing({ start, end, now, size = 168, live = true }: { st
   const mm = Math.floor(left / 60_000);
   const ss = Math.floor((left % 60_000) / 1000);
   return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }} role="timer" aria-label={left > 0 ? `${mm} minutes ${ss} seconds until RSVPs close` : "RSVPs closed"}>
+    <div
+      className="relative grid place-items-center"
+      style={{ width: size, height: size }}
+      role="timer"
+      aria-label={left > 0 ? `${mm} minutes ${ss} seconds until RSVPs close` : "RSVPs closed"}
+    >
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--hairline-strong)" strokeWidth="2" fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke="var(--hairline-strong)"
+          strokeWidth="2"
+          fill="none"
+        />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
@@ -155,7 +256,9 @@ export function CountdownRing({ start, end, now, size = 168, live = true }: { st
       </svg>
       <div className="absolute text-center">
         <div className="eyebrow !text-[10px]">{left > 0 ? "Closes in" : "Closed"}</div>
-        <div className="font-display tnum text-4xl">{left > 0 ? `${mm}:${String(ss).padStart(2, "0")}` : "—"}</div>
+        <div className="font-display tnum text-4xl">
+          {left > 0 ? `${mm}:${String(ss).padStart(2, "0")}` : "—"}
+        </div>
       </div>
     </div>
   );
@@ -169,8 +272,24 @@ export function Gauge({ value, max, label }: { value: number; max: number; label
   return (
     <div className="relative w-[180px]" role="img" aria-label={`${label}: ${value} of ${max}`}>
       <svg viewBox="0 0 180 100" className="w-full">
-        <path d="M20 90 A70 70 0 0 1 160 90" stroke="var(--hairline-strong)" strokeWidth="10" fill="none" strokeLinecap="round" />
-        <motion.path d="M20 90 A70 70 0 0 1 160 90" stroke="var(--basil)" strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - frac) }} transition={{ type: "spring", stiffness: 60, damping: 18 }} />
+        <path
+          d="M20 90 A70 70 0 0 1 160 90"
+          stroke="var(--hairline-strong)"
+          strokeWidth="10"
+          fill="none"
+          strokeLinecap="round"
+        />
+        <motion.path
+          d="M20 90 A70 70 0 0 1 160 90"
+          stroke="var(--basil)"
+          strokeWidth="10"
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - frac) }}
+          transition={{ type: "spring", stiffness: 60, damping: 18 }}
+        />
       </svg>
       <div className="absolute inset-x-0 bottom-0 text-center">
         <div className="font-display text-3xl">
@@ -186,16 +305,32 @@ export function Gauge({ value, max, label }: { value: number; max: number; label
 export function MiniGauge({ value, max }: { value: number; max: number | null }) {
   const frac = max ? Math.min(1, value / max) : 0;
   return (
-    <div className="flex items-center gap-2" aria-label={max ? `${value} of ${max} seats` : "no seats"}>
+    <div
+      className="flex items-center gap-2"
+      aria-label={max ? `${value} of ${max} seats` : "no seats"}
+    >
       <div className="h-1.5 w-24 overflow-hidden rounded-full bg-[var(--hairline-strong)]">
-        <motion.div className="h-full rounded-full bg-basil" initial={{ width: 0 }} animate={{ width: `${frac * 100}%` }} transition={{ duration: 0.9 }} />
+        <motion.div
+          className="h-full rounded-full bg-basil"
+          initial={{ width: 0 }}
+          animate={{ width: `${frac * 100}%` }}
+          transition={{ duration: 0.9 }}
+        />
       </div>
       <span className="tnum text-xs text-ink-soft">{max ? `${value}/${max}` : "—"}</span>
     </div>
   );
 }
 
-export function SectionTitle({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: ReactNode }) {
+export function SectionTitle({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow?: string;
+  title: string;
+  children?: ReactNode;
+}) {
   return (
     <div className="mb-6">
       {eyebrow && <div className="eyebrow mb-2">{eyebrow}</div>}

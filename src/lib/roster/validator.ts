@@ -77,7 +77,11 @@ function normSheetName(n: string): string {
   return n.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-function headerMap(row: RawCell[] | undefined, wanted: readonly string[], aliases: Record<string, string>) {
+function headerMap(
+  row: RawCell[] | undefined,
+  wanted: readonly string[],
+  aliases: Record<string, string>,
+) {
   const map = new Map<string, number>();
   if (!row) return map;
   row.forEach((cell, idx) => {
@@ -97,16 +101,19 @@ function findSheet(
   signature: string[],
   exclude: RawSheet | null,
 ): RawSheet | null {
-  const candidates = [...sheets.filter((s) => !s.hidden), ...sheets.filter((s) => s.hidden)].filter((s) => s !== exclude);
-  const byName = candidates.find((s) => names.includes(normSheetName(s.name)));
-  if (byName) return byName;
-  // IN-02: identify by header row when no name matches.
-  return (
-    candidates.find((s) => {
-      const hdr = (s.rows[0] ?? []).map((c) => normHeader(cellText(c)));
-      return signature.every((col) => hdr.includes(normHeader(col)));
-    }) ?? null
-  );
+  const byHeader = (s: RawSheet) => {
+    const hdr = (s.rows[0] ?? []).map((c) => normHeader(cellText(c)));
+    return signature.every((col) => hdr.includes(normHeader(col)));
+  };
+  // IN-02 / X-28: visible sheets first (by name, then by header row), hidden sheets only as a last resort.
+  for (const pool of [
+    sheets.filter((s) => !s.hidden && s !== exclude),
+    sheets.filter((s) => s.hidden && s !== exclude),
+  ]) {
+    const hit = pool.find((s) => names.includes(normSheetName(s.name))) ?? pool.find(byHeader);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 type PosIntResult = { ok: true; value: number } | { ok: false; problem: string } | { ok: "blank" };
@@ -119,7 +126,8 @@ export function parsePositiveInt(c: RawCell | undefined): PosIntResult {
   if (c.kind === "number") n = c.value;
   else if (c.kind === "string") {
     const s = c.value.replace(/,/g, "").trim();
-    if (!/^[+-]?\d+(\.\d+)?$/.test(s)) return { ok: false, problem: `must be a whole number above 0 (found "${c.value}")` };
+    if (!/^[+-]?\d+(\.\d+)?$/.test(s))
+      return { ok: false, problem: `must be a whole number above 0 (found "${c.value}")` };
     n = Number(s);
   } else return { ok: false, problem: `must be a whole number above 0 (found "${cellText(c)}")` };
   if (!Number.isInteger(n) || n <= 0) {
@@ -141,7 +149,12 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
   const err = (e: Omit<ValidationError, "code"> & { code: string }) => errors.push(e);
 
   const guestSheet = findSheet(sheets, cfg.GUEST_SHEET_NAMES, ["guest_id", "email"], null);
-  const eventSheet = findSheet(sheets, cfg.EVENT_SHEET_NAMES, ["event_id", "host_email"], guestSheet);
+  const eventSheet = findSheet(
+    sheets,
+    cfg.EVENT_SHEET_NAMES,
+    ["event_id", "host_email"],
+    guestSheet,
+  );
 
   // ---------- Event sheet ----------
   let eventId: string | null = null;
@@ -206,14 +219,35 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
       const idCell = get("event_id");
       if (hdr.has("event_id")) {
         if (idCell?.kind === "error") {
-          err({ code: "X-20", sheet: "Event", row: rowNo, column: "event_id", problem: `contains the Excel error ${idCell.value}`, fix: "Type the event ID, e.g. EV-01." });
+          err({
+            code: "X-20",
+            sheet: "Event",
+            row: rowNo,
+            column: "event_id",
+            problem: `contains the Excel error ${idCell.value}`,
+            fix: "Type the event ID, e.g. EV-01.",
+          });
         } else {
           const raw = cellText(idCell).trim();
           if (!raw) {
-            err({ code: "X-17", sheet: "Event", row: rowNo, column: "event_id", problem: "the event ID is missing", fix: "Type a short event ID, e.g. EV-01." });
+            err({
+              code: "X-17",
+              sheet: "Event",
+              row: rowNo,
+              column: "event_id",
+              problem: "the event ID is missing",
+              fix: "Type a short event ID, e.g. EV-01.",
+            });
           } else if (/[\[\]]/.test(raw)) {
             eventId = raw;
-            err({ code: "X-17", sheet: "Event", row: rowNo, column: "event_id", problem: `the event ID must not contain [ or ] (found "${raw}")`, fix: "Remove the square brackets, e.g. EV-01." });
+            err({
+              code: "X-17",
+              sheet: "Event",
+              row: rowNo,
+              column: "event_id",
+              problem: `the event ID must not contain [ or ] (found "${raw}")`,
+              fix: "Remove the square brackets, e.g. EV-01.",
+            });
           } else eventId = raw;
         }
       }
@@ -221,16 +255,33 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
       const nameCell = get("event_name");
       eventName = cellText(nameCell).trim() || null;
       if (hdr.has("event_name") && !eventName) {
-        warnings.push({ code: "IN-14", message: "The event name is blank; the event ID will be used in emails instead." });
+        warnings.push({
+          code: "IN-14",
+          message: "The event name is blank; the event ID will be used in emails instead.",
+        });
       }
 
       // host_email (X-15, X-16)
       if (hdr.has("host_email")) {
         const raw = cellText(get("host_email")).trim();
         if (!raw) {
-          err({ code: "X-15", sheet: "Event", row: rowNo, column: "host_email", problem: "the host email is missing", fix: "Type the email address that should receive the final headcount." });
+          err({
+            code: "X-15",
+            sheet: "Event",
+            row: rowNo,
+            column: "host_email",
+            problem: "the host email is missing",
+            fix: "Type the email address that should receive the final headcount.",
+          });
         } else if (!isValidEmail(raw)) {
-          err({ code: "X-16", sheet: "Event", row: rowNo, column: "host_email", problem: `the host email is not a valid address (found "${raw}")`, fix: "Check the address, e.g. host@company.com." });
+          err({
+            code: "X-16",
+            sheet: "Event",
+            row: rowNo,
+            column: "host_email",
+            problem: `the host email is not a valid address (found "${raw}")`,
+            fix: "Check the address, e.g. host@company.com.",
+          });
         } else hostEmail = raw;
       }
 
@@ -322,7 +373,14 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
           const c = get(col);
           if (c?.kind === "error") {
             bad = true;
-            err({ code: "X-20", sheet: "Guests", row: rowNo, column: col, problem: `contains the Excel error ${c.value}`, fix: "Replace the formula or error with a plain value." });
+            err({
+              code: "X-20",
+              sheet: "Guests",
+              row: rowNo,
+              column: col,
+              problem: `contains the Excel error ${c.value}`,
+              fix: "Replace the formula or error with a plain value.",
+            });
           }
         }
         const gid = cellText(get("guest_id")).trim();
@@ -333,27 +391,62 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
         if (get("guest_id")?.kind !== "error") {
           if (!gid) {
             bad = true;
-            err({ code: "X-11", sheet: "Guests", row: rowNo, column: "guest_id", problem: "the guest ID is missing", fix: "Give every guest a unique ID, e.g. G001." });
+            err({
+              code: "X-11",
+              sheet: "Guests",
+              row: rowNo,
+              column: "guest_id",
+              problem: "the guest ID is missing",
+              fix: "Give every guest a unique ID, e.g. G001.",
+            });
           } else {
             const key = gid.toLowerCase();
             if (ids.has(key)) {
               bad = true;
-              err({ code: "X-09", sheet: "Guests", row: rowNo, column: "guest_id", problem: `the guest ID "${gid}" is used twice (rows ${ids.get(key)} and ${rowNo})`, fix: "Give each guest a different ID." });
+              err({
+                code: "X-09",
+                sheet: "Guests",
+                row: rowNo,
+                column: "guest_id",
+                problem: `the guest ID "${gid}" is used twice (rows ${ids.get(key)} and ${rowNo})`,
+                fix: "Give each guest a different ID.",
+              });
             } else ids.set(key, rowNo);
           }
         }
         if (get("email")?.kind !== "error") {
           if (!email) {
             bad = true;
-            err({ code: "X-07", sheet: "Guests", row: rowNo, column: "email", problem: "email is missing", fix: "Type the guest's email address, e.g. name@company.com." });
+            err({
+              code: "X-07",
+              sheet: "Guests",
+              row: rowNo,
+              column: "email",
+              problem: "email is missing",
+              fix: "Type the guest's email address, e.g. name@company.com.",
+            });
           } else if (!isValidEmail(email)) {
             bad = true;
-            err({ code: "X-08", sheet: "Guests", row: rowNo, column: "email", problem: `the email address is not valid (found "${email}")`, fix: "Check the address: it needs one @ and a domain such as company.com, with no spaces." });
+            err({
+              code: "X-08",
+              sheet: "Guests",
+              row: rowNo,
+              column: "email",
+              problem: `the email address is not valid (found "${email}")`,
+              fix: "Check the address: it needs one @ and a domain such as company.com, with no spaces.",
+            });
           } else {
             const norm = email.toLowerCase();
             if (emails.has(norm)) {
               bad = true;
-              err({ code: "X-10", sheet: "Guests", row: rowNo, column: "email", problem: `the email "${email}" is used by two guests (rows ${emails.get(norm)} and ${rowNo})`, fix: "Each guest needs their own email address so replies can be matched." });
+              err({
+                code: "X-10",
+                sheet: "Guests",
+                row: rowNo,
+                column: "email",
+                problem: `the email "${email}" is used by two guests (rows ${emails.get(norm)} and ${rowNo})`,
+                fix: "Each guest needs their own email address so replies can be matched.",
+              });
             } else emails.set(norm, rowNo);
           }
         }
@@ -363,16 +456,31 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
           else if (cfg.VIP_TRUE.includes(vipRaw)) vip = true;
           else if (!cfg.VIP_FALSE.includes(vipRaw)) {
             bad = true;
-            err({ code: "X-12", sheet: "Guests", row: rowNo, column: "vip", problem: `the VIP value "${cellText(get("vip"))}" is not recognised`, fix: "Use Yes or No (Y/N, TRUE/FALSE, 1/0 and x also work); leave blank for not VIP." });
+            err({
+              code: "X-12",
+              sheet: "Guests",
+              row: rowNo,
+              column: "vip",
+              problem: `the VIP value "${cellText(get("vip"))}" is not recognised`,
+              fix: "Use Yes or No (Y/N, TRUE/FALSE, 1/0 and x also work); leave blank for not VIP.",
+            });
           }
         }
         if (!name && gid) {
-          warnings.push({ code: "X-11", message: `Guests row ${rowNo}: name is blank; the email will be used to greet this guest.`, rows: [rowNo] });
+          warnings.push({
+            code: "X-11",
+            message: `Guests row ${rowNo}: name is blank; the email will be used to greet this guest.`,
+            rows: [rowNo],
+          });
         }
         if (name) {
           const nk = name.toLowerCase().replace(/\s+/g, " ");
           if (cfg.flags.F24_FUZZY_DUPLICATES && names.has(nk)) {
-            warnings.push({ code: "F-24", message: `Guests rows ${names.get(nk)} and ${rowNo} have the same name "${name}"; check they are different people.`, rows: [names.get(nk)!, rowNo] });
+            warnings.push({
+              code: "F-24",
+              message: `Guests rows ${names.get(nk)} and ${rowNo} have the same name "${name}"; check they are different people.`,
+              rows: [names.get(nk)!, rowNo],
+            });
           } else names.set(nk, rowNo);
         }
         if (!bad) {
@@ -448,7 +556,8 @@ export function validateRoster(sheets: RawSheet[], cfg: Config = DEFAULT_CONFIG)
   if (hostEmail && guests.some((g) => g.emailNorm === hostEmail!.toLowerCase())) {
     warnings.push({
       code: "X-27",
-      message: "The host email is also a guest email; messages from it count as that guest's RSVP only when they reply in the guest's own thread.",
+      message:
+        "The host email is also a guest email; messages from it count as that guest's RSVP only when they reply in the guest's own thread.",
     });
   }
 

@@ -43,7 +43,8 @@ function containsAscii(buf: Uint8Array, needle: string): boolean {
 
 /** X-01: decide by the actual bytes, never by the extension. */
 export function sniffXlsx(buf: Uint8Array): void {
-  if (buf.length < 4) throw new FileTypeError("The file is empty or not an Excel .xlsx workbook.", "X-01");
+  if (buf.length < 4)
+    throw new FileTypeError("The file is empty or not an Excel .xlsx workbook.", "X-01");
   if (startsWith(buf, CFB_MAGIC)) {
     throw new FileTypeError(
       "This file is an old-style .xls workbook or a password-protected workbook. Please save it as an unprotected Excel Workbook (.xlsx) and upload again.",
@@ -64,7 +65,17 @@ export function sniffXlsx(buf: Uint8Array): void {
   }
 }
 
-const ERROR_STRINGS = new Set(["#N/A", "#REF!", "#VALUE!", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!", "#SPILL!", "#CALC!"]);
+const ERROR_STRINGS = new Set([
+  "#N/A",
+  "#REF!",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NUM!",
+  "#NULL!",
+  "#SPILL!",
+  "#CALC!",
+]);
 
 export function toRawCell(v: unknown): RawCell {
   if (v === null || v === undefined) return { kind: "empty" };
@@ -74,7 +85,8 @@ export function toRawCell(v: unknown): RawCell {
     if (ERROR_STRINGS.has(s.toUpperCase())) return { kind: "error", value: s.toUpperCase() };
     return { kind: "string", value: s };
   }
-  if (typeof v === "number") return Number.isFinite(v) ? { kind: "number", value: v } : { kind: "error", value: "#NUM!" };
+  if (typeof v === "number")
+    return Number.isFinite(v) ? { kind: "number", value: v } : { kind: "error", value: "#NUM!" };
   if (typeof v === "boolean") return { kind: "bool", value: v };
   if (v instanceof Date) return { kind: "date", value: v };
   if (typeof v === "object") {
@@ -91,7 +103,8 @@ export function toRawCell(v: unknown): RawCell {
       const t = o.text;
       return toRawCell(typeof t === "string" ? t : typeof t === "object" ? toText(t) : String(t));
     }
-    if ("hyperlink" in o && typeof o.hyperlink === "string") return toRawCell(o.hyperlink.replace(/^mailto:/i, ""));
+    if ("hyperlink" in o && typeof o.hyperlink === "string")
+      return toRawCell(o.hyperlink.replace(/^mailto:/i, ""));
   }
   return { kind: "string", value: String(v) };
 }
@@ -124,7 +137,9 @@ export async function parseWorkbook(bytes: Uint8Array): Promise<RawSheet[]> {
   sniffXlsx(bytes);
   const wb = new ExcelJS.Workbook();
   try {
-    await wb.xlsx.load(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) as unknown as ArrayBuffer);
+    await wb.xlsx.load(
+      Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) as unknown as ArrayBuffer,
+    );
   } catch {
     throw new FileTypeError(
       "The workbook could not be opened: it is corrupt, truncated or password-protected. Please re-save it as .xlsx and upload again.",

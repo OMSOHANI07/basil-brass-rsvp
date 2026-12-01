@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
-  outputFileTracingIncludes: { "/api/**": ["./drizzle/**/*", "./docs/BasilBrass_Input_Template.xlsx"] },
+  outputFileTracingIncludes: {
+    "/api/**": ["./drizzle/**/*", "./docs/BasilBrass_Input_Template.xlsx"],
+  },
   async headers() {
     return [
       {

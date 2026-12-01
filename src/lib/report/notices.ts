@@ -21,7 +21,14 @@ export async function addNotice(
   const safeTopic = topic.replace(/final headcount|escalation/gi, "update");
   await db
     .insert(notices)
-    .values({ runId, topic: safeTopic, body, createdAt: now, dedupeKey: dedupeKey ?? null, atClose })
+    .values({
+      runId,
+      topic: safeTopic,
+      body,
+      createdAt: now,
+      dedupeKey: dedupeKey ?? null,
+      atClose,
+    })
     .onConflictDoNothing();
 }
 
@@ -31,23 +38,34 @@ async function sendNotice(ctx: Ctx, run: EventRow, batch: NoticeRow[]): Promise<
   const body =
     batch.length === 1
       ? batch[0].body
-      : batch.map((n, i) => `${i + 1}. ${n.topic[0].toUpperCase()}${n.topic.slice(1)}\n${n.body}`).join("\n\n");
+      : batch
+          .map((n, i) => `${i + 1}. ${n.topic[0].toUpperCase()}${n.topic.slice(1)}\n${n.body}`)
+          .join("\n\n");
   const r = noticeEmail(run.eventId, topic, body);
-  await send(ctx, { kind: "event", run }, {
-    to: run.hostEmail,
-    recipient: { kind: "host" },
-    type: "NOTICE",
-    seq: ids[0],
-    subject: r.subject,
-    text: r.text,
-    onSent: async (tx, at) => {
-      await tx
-        .update(notices)
-        .set({ sentAt: at, outboundKey: `NOTICE:${ids[0]}` })
-        .where(sql`${notices.id} in (${sql.join(ids.map((i) => sql`${i}`), sql`, `)})`);
-      await tx.update(events).set({ lastNoticeFlushAt: at }).where(eq(events.runId, run.runId));
+  await send(
+    ctx,
+    { kind: "event", run },
+    {
+      to: run.hostEmail,
+      recipient: { kind: "host" },
+      type: "NOTICE",
+      seq: ids[0],
+      subject: r.subject,
+      text: r.text,
+      onSent: async (tx, at) => {
+        await tx
+          .update(notices)
+          .set({ sentAt: at, outboundKey: `NOTICE:${ids[0]}` })
+          .where(
+            sql`${notices.id} in (${sql.join(
+              ids.map((i) => sql`${i}`),
+              sql`, `,
+            )})`,
+          );
+        await tx.update(events).set({ lastNoticeFlushAt: at }).where(eq(events.runId, run.runId));
+      },
     },
-  });
+  );
 }
 
 /** Mid-event flush: one batched email at most every NOTICE_BATCH_MINUTES. */

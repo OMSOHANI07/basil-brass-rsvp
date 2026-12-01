@@ -101,7 +101,11 @@ const DIET_SYNONYMS: Record<string, string> = {
 export function normaliseDiet(code: string): string {
   const raw = code.trim();
   if (/^other\s*:/i.test(raw)) {
-    const text = raw.replace(/^other\s*:\s*/i, "").trim().toLowerCase().slice(0, 40);
+    const text = raw
+      .replace(/^other\s*:\s*/i, "")
+      .trim()
+      .toLowerCase()
+      .slice(0, 40);
     return text ? `OTHER:${text}` : "NONE";
   }
   const up = raw.toUpperCase().replace(/[\s-]+/g, "_");

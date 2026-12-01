@@ -22,7 +22,9 @@
   --champagne: #e9dcc3;
   --champagne-ink: #5b4a2a;
   --slate: #6b7280;
-  --shadow: 0 1px 1px rgba(28, 27, 25, 0.04), 0 8px 24px -12px rgba(28, 27, 25, 0.18), 0 24px 48px -32px rgba(28, 27, 25, 0.22);
+  --shadow:
+    0 1px 1px rgba(28, 27, 25, 0.04), 0 8px 24px -12px rgba(28, 27, 25, 0.18),
+    0 24px 48px -32px rgba(28, 27, 25, 0.22);
   --grain-opacity: 0.05;
   color-scheme: light;
 }
@@ -66,7 +68,9 @@
   --color-champagne: var(--champagne);
   --color-champagne-ink: var(--champagne-ink);
   --font-serif: var(--font-display), "Cormorant Garamond", Georgia, serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Inter", "Segoe UI",
+    system-ui, sans-serif;
 }
 
 html {
@@ -108,7 +112,14 @@ body {
 
 .brass-line {
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--brass-1) 20%, var(--brass-2) 50%, var(--brass-1) 80%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--brass-1) 20%,
+    var(--brass-2) 50%,
+    var(--brass-1) 80%,
+    transparent
+  );
   opacity: 0.8;
 }
 
@@ -129,14 +140,25 @@ body {
 
 /* Slow brass shimmer for VIP badges */
 .vip-shimmer {
-  background: linear-gradient(110deg, #9c7a45 0%, #d4b483 35%, #f3e2bd 50%, #d4b483 65%, #9c7a45 100%);
+  background: linear-gradient(
+    110deg,
+    #9c7a45 0%,
+    #d4b483 35%,
+    #f3e2bd 50%,
+    #d4b483 65%,
+    #9c7a45 100%
+  );
   background-size: 250% 100%;
   animation: shimmer 6s ease-in-out infinite;
   color: #1c1b19;
 }
 @keyframes shimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
 }
 
 /* Subtle grain texture */
@@ -151,22 +173,36 @@ body {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, var(--hairline) 0%, var(--hairline-strong) 50%, var(--hairline) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--hairline) 0%,
+    var(--hairline-strong) 50%,
+    var(--hairline) 100%
+  );
   background-size: 200% 100%;
   animation: skeleton 1.6s ease-in-out infinite;
   border-radius: 10px;
 }
 @keyframes skeleton {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .pulse-dot {
   animation: pulse-dot 2.2s ease-in-out infinite;
 }
 @keyframes pulse-dot {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--basil) 55%, transparent); }
-  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--basil) 0%, transparent); }
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--basil) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--basil) 0%, transparent);
+  }
 }
 
 .candle {
@@ -174,9 +210,19 @@ body {
   animation: flicker 3.2s ease-in-out infinite;
 }
 @keyframes flicker {
-  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 0.95; }
-  30% { transform: scale(0.96, 1.05) rotate(-1.5deg); opacity: 1; }
-  60% { transform: scale(1.03, 0.97) rotate(1deg); opacity: 0.9; }
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+    opacity: 0.95;
+  }
+  30% {
+    transform: scale(0.96, 1.05) rotate(-1.5deg);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.03, 0.97) rotate(1deg);
+    opacity: 0.9;
+  }
 }
 
 :focus-visible {
@@ -190,7 +236,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
@@ -199,7 +247,17 @@ body {
 }
 
 @media print {
-  nav, .no-print, .grain::before { display: none !important; }
-  body { background: #fff; color: #000; }
-  .menu-card { box-shadow: none !important; border: 1px solid #b08d57 !important; }
+  nav,
+  .no-print,
+  .grain::before {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .menu-card {
+    box-shadow: none !important;
+    border: 1px solid #b08d57 !important;
+  }
 }

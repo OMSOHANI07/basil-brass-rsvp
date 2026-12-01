@@ -30,13 +30,18 @@ export default async function EventsIndex() {
         <ul className="mt-10 grid gap-5 md:grid-cols-2">
           {active.map((r) => (
             <li key={r.runId}>
-              <Link href={`/events/${r.runId}`} className="glass block rounded-3xl p-7 transition hover:-translate-y-0.5">
+              <Link
+                href={`/events/${r.runId}`}
+                className="glass block rounded-3xl p-7 transition hover:-translate-y-0.5"
+              >
                 <div className="flex items-center justify-between">
                   <span className="eyebrow">{r.eventId}</span>
                   <StateChip state="ACTIVE" pulse />
                 </div>
                 <div className="font-display mt-2 text-3xl">{r.eventName}</div>
-                <div className="mt-2 text-sm text-ink-soft">Closes {r.closeAt ? formatIST(r.closeAt) : "—"}</div>
+                <div className="mt-2 text-sm text-ink-soft">
+                  Closes {r.closeAt ? formatIST(r.closeAt) : "—"}
+                </div>
               </Link>
             </li>
           ))}
@@ -48,12 +53,17 @@ export default async function EventsIndex() {
           <ul className="mt-6 divide-y divide-[var(--hairline)] rounded-3xl border border-[var(--hairline)]">
             {recent.map((r) => (
               <li key={r.runId}>
-                <Link href={`/events/${r.runId}`} className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-[var(--hairline)]">
+                <Link
+                  href={`/events/${r.runId}`}
+                  className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-[var(--hairline)]"
+                >
                   <span>
                     <span className="tnum mr-3 text-sm text-ink-faint">{r.eventId}</span>
                     {r.eventName}
                   </span>
-                  <span className="text-sm text-ink-soft">{r.closedAt ? formatIST(r.closedAt) : ""}</span>
+                  <span className="text-sm text-ink-soft">
+                    {r.closedAt ? formatIST(r.closedAt) : ""}
+                  </span>
                 </Link>
               </li>
             ))}

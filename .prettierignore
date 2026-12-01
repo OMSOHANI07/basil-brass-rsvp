@@ -12,3 +12,7 @@ sim/out
 playwright-report
 test-results
 src/lib/store/migrations.generated.ts
+test-results
+.pglite*
+.vercel
+coverage

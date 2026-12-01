@@ -35,9 +35,19 @@ Vegetarian: 1
 export async function goldenScenario(s: Scenario) {
   const up = await s.uploadSpec({ guests: GOLDEN_GUESTS, events: [GOLDEN_EVENT] });
   expect(up.ok).toBe(true);
-  await s.reply(5, "G001", "Yes, coming with my husband. I'm vegetarian, he eats everything.", att(1, [["VEGETARIAN"], ["NONE"]]));
+  await s.reply(
+    5,
+    "G001",
+    "Yes, coming with my husband. I'm vegetarian, he eats everything.",
+    att(1, [["VEGETARIAN"], ["NONE"]]),
+  );
   await s.reply(10, "G002", "Sorry, I'm travelling that week.", dec());
-  await s.reply(12, "G003", "Count me in with my wife and son. Wife is vegan.", att(2, [["NONE"], ["VEGAN"], ["NONE"]]));
+  await s.reply(
+    12,
+    "G003",
+    "Count me in with my wife and son. Wife is vegan.",
+    att(2, [["NONE"], ["VEGAN"], ["NONE"]]),
+  );
   await s.reply(15, "G005", "maybe, let me check", unc());
   await s.reply(25, "G006", "Yes, +1", att(1));
   await s.reply(30, "G005", "Yes I'll be there, gluten-free please", att(0, [["GLUTEN_FREE"]]));

@@ -22,8 +22,18 @@ import { buildWorkbook, type WorkbookSpec } from "./workbook";
 
 export const T0 = Date.UTC(2026, 11, 1, 4, 30, 0); // 10:00 IST
 
-export function att(plusOnes: number | null, diets: string[][] = [], extra: Partial<Classification> = {}): Classification {
-  const people = plusOnes === null ? [{ who: "guest", diet: diets[0] ?? ["NONE"] }] : Array.from({ length: plusOnes + 1 }, (_, i) => ({ who: i === 0 ? "guest" : `plus_one_${i}`, diet: diets[i] ?? ["NONE"] }));
+export function att(
+  plusOnes: number | null,
+  diets: string[][] = [],
+  extra: Partial<Classification> = {},
+): Classification {
+  const people =
+    plusOnes === null
+      ? [{ who: "guest", diet: diets[0] ?? ["NONE"] }]
+      : Array.from({ length: plusOnes + 1 }, (_, i) => ({
+          who: i === 0 ? "guest" : `plus_one_${i}`,
+          diet: diets[i] ?? ["NONE"],
+        }));
   return {
     intent: "ATTENDING",
     plus_ones: plusOnes,
@@ -44,7 +54,15 @@ export function dec(extra: Partial<Classification> = {}): Classification {
   return { ...att(0), intent: "DECLINED", people: [], ...extra };
 }
 export function unc(extra: Partial<Classification> = {}): Classification {
-  return { ...att(null), intent: "UNCLEAR", plus_ones: null, party_size_clear: false, attendance_clear: false, people: [], ...extra };
+  return {
+    ...att(null),
+    intent: "UNCLEAR",
+    plus_ones: null,
+    party_size_clear: false,
+    attendance_clear: false,
+    people: [],
+    ...extra,
+  };
 }
 export function nar(question: string): Classification {
   return { ...unc(), intent: "NOT_AN_RSVP", question_for_host: question };
@@ -72,7 +90,10 @@ export class Scenario {
     this.config = loadConfig(cfg);
   }
 
-  static async create(cfg: Partial<Config> = {}, db?: { db: Db; close: () => Promise<void> }): Promise<Scenario> {
+  static async create(
+    cfg: Partial<Config> = {},
+    db?: { db: Db; close: () => Promise<void> },
+  ): Promise<Scenario> {
     const s = new Scenario(cfg);
     const d = db ?? (await createPgliteDb());
     s.db = d.db;
@@ -86,7 +107,12 @@ export class Scenario {
       db: s.db,
       clock: s.clock,
       transport: s.transport,
-      classifier: new RuleWrappedClassifier(s.model, s.config, () => 0, async () => {}),
+      classifier: new RuleWrappedClassifier(
+        s.model,
+        s.config,
+        () => 0,
+        async () => {},
+      ),
       config: s.config,
       log: s.log,
     };
@@ -95,7 +121,15 @@ export class Scenario {
 
   /** Start a fresh process on the same database (restart simulation, TIME-06). */
   restart(): void {
-    this.ctx = { ...this.ctx, classifier: new RuleWrappedClassifier(this.model, this.config, () => 0, async () => {}) };
+    this.ctx = {
+      ...this.ctx,
+      classifier: new RuleWrappedClassifier(
+        this.model,
+        this.config,
+        () => 0,
+        async () => {},
+      ),
+    };
   }
 
   async uploadSpec(spec: WorkbookSpec, filename = "roster.xlsx"): Promise<UploadResponse> {
@@ -109,18 +143,37 @@ export class Scenario {
   }
 
   async guest(gid: string): Promise<GuestRow> {
-    const [g] = await this.db.select().from(guests).where(and(eq(guests.runId, this.runId), eq(guests.guestId, gid)));
+    const [g] = await this.db
+      .select()
+      .from(guests)
+      .where(and(eq(guests.runId, this.runId), eq(guests.guestId, gid)));
     return g;
   }
 
   /** Schedule a guest reply arriving at minute `at` (received time). */
-  async reply(at: number, gid: string, text: string, cls?: Classification | string, opts: { from?: string; headers?: Record<string, string>; calendar?: string; subject?: string; viaToken?: boolean; to?: string } = {}) {
+  async reply(
+    at: number,
+    gid: string,
+    text: string,
+    cls?: Classification | string,
+    opts: {
+      from?: string;
+      headers?: Record<string, string>;
+      calendar?: string;
+      subject?: string;
+      viaToken?: boolean;
+      to?: string;
+    } = {},
+  ) {
     const g = await this.guest(gid);
     if (cls !== undefined) this.answers.set(text.trim(), cls);
     const mail: IncomingMail = {
       messageId: `<in-${++this.seq}@guest.test>`,
       from: opts.from ?? g.email,
-      to: [opts.to ?? (opts.viaToken === false ? "rsvp@bb.test" : this.transport.replyAddress(g.replyToken))],
+      to: [
+        opts.to ??
+          (opts.viaToken === false ? "rsvp@bb.test" : this.transport.replyAddress(g.replyToken)),
+      ],
       subject: opts.subject ?? "Re: invitation",
       text,
       headers: opts.headers ?? {},
@@ -133,7 +186,14 @@ export class Scenario {
 
   /** Raw inbound message at minute `at` (bounces, unmatched senders...). */
   raw(at: number, mail: Omit<IncomingMail, "receivedAt" | "messageId"> & { messageId?: string }) {
-    this.scheduled.push({ at, mail: { messageId: mail.messageId ?? `<raw-${++this.seq}@x.test>`, ...mail, receivedAt: new Date(T0 + Math.round(at * 60_000)) } });
+    this.scheduled.push({
+      at,
+      mail: {
+        messageId: mail.messageId ?? `<raw-${++this.seq}@x.test>`,
+        ...mail,
+        receivedAt: new Date(T0 + Math.round(at * 60_000)),
+      },
+    });
   }
 
   async tickOnce(source = "test") {
@@ -162,11 +222,17 @@ export class Scenario {
   }
 
   async outbound(): Promise<OutboundRow[]> {
-    return this.db.select().from(outbound).where(and(eq(outbound.runId, this.runId), eq(outbound.status, "SENT"))).orderBy(asc(outbound.id));
+    return this.db
+      .select()
+      .from(outbound)
+      .where(and(eq(outbound.runId, this.runId), eq(outbound.status, "SENT")))
+      .orderBy(asc(outbound.id));
   }
 
   async guestLog(gid: string): Promise<string[]> {
-    return (await this.outbound()).filter((o) => o.guestId === gid).map((o) => `${o.type}@${(o.sentAt!.getTime() - T0) / 60_000}`);
+    return (await this.outbound())
+      .filter((o) => o.guestId === gid)
+      .map((o) => `${o.type}@${(o.sentAt!.getTime() - T0) / 60_000}`);
   }
 
   async report(): Promise<string | null> {

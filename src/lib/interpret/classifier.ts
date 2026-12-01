@@ -14,10 +14,18 @@ export interface ModelClient {
   readonly name: string;
   readonly promptVersion: string;
   /** Returns raw JSON text. `previousError` is appended to the prompt on retries. */
-  generate(replyText: string, clarificationQuestion: string | null, previousError: string | null): Promise<ModelResponse>;
+  generate(
+    replyText: string,
+    clarificationQuestion: string | null,
+    previousError: string | null,
+  ): Promise<ModelResponse>;
 }
 
-export type ClassifyInput = { text: string; calendar?: string | null; clarificationQuestion?: string | null };
+export type ClassifyInput = {
+  text: string;
+  calendar?: string | null;
+  clarificationQuestion?: string | null;
+};
 
 export type ClassifyResult = {
   classification: Classification;
@@ -47,7 +55,8 @@ export class RuleWrappedClassifier implements Classifier {
     private readonly model: ModelClient,
     private readonly cfg: Pick<Config, "CONFIDENCE_THRESHOLD" | "LLM_MAX_RETRIES">,
     private readonly now: () => number = () => performance.now(),
-    private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+    private readonly sleep: (ms: number) => Promise<void> = (ms) =>
+      new Promise((r) => setTimeout(r, ms)),
   ) {}
 
   async classify(input: ClassifyInput): Promise<ClassifyResult> {
@@ -72,7 +81,11 @@ export class RuleWrappedClassifier implements Classifier {
     for (let attempt = 0; attempt <= this.cfg.LLM_MAX_RETRIES; attempt++) {
       let resp: ModelResponse;
       try {
-        resp = await this.model.generate(input.text, input.clarificationQuestion ?? null, prevError);
+        resp = await this.model.generate(
+          input.text,
+          input.clarificationQuestion ?? null,
+          prevError,
+        );
       } catch (e) {
         prevError = null;
         if (attempt < this.cfg.LLM_MAX_RETRIES) await this.sleep(250 * 2 ** attempt);
@@ -90,7 +103,10 @@ export class RuleWrappedClassifier implements Classifier {
       }
       const v = ClassificationSchema.safeParse(parsed);
       if (!v.success) {
-        prevError = `Output failed schema validation: ${v.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ").slice(0, 400)}`;
+        prevError = `Output failed schema validation: ${v.error.issues
+          .map((i) => `${i.path.join(".")}: ${i.message}`)
+          .join("; ")
+          .slice(0, 400)}`;
         continue;
       }
       const post = postRules(input.text, v.data, this.cfg.CONFIDENCE_THRESHOLD, input.calendar);

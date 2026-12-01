@@ -11,7 +11,12 @@ import { send } from "../mail/guard";
 import { rejectionEmail } from "../mail/templates";
 import { makeToken } from "../mail/token";
 import { FileTypeError, parseWorkbook } from "../roster/parser";
-import { formatError, validateRoster, type ValidationError, type ValidationWarning } from "../roster/validator";
+import {
+  formatError,
+  validateRoster,
+  type ValidationError,
+  type ValidationWarning,
+} from "../roster/validator";
 import { audit, events, guests, uploads } from "../store/schema";
 import { sendInvites } from "./scheduler";
 import { maskEmail } from "../history";
@@ -47,7 +52,12 @@ export type UploadResponse =
       message: string;
     };
 
-export type UploadInput = { bytes: Uint8Array; filename: string; ipHash?: string | null; dryRun?: boolean };
+export type UploadInput = {
+  bytes: Uint8Array;
+  filename: string;
+  ipHash?: string | null;
+  dryRun?: boolean;
+};
 
 /** Planned timeline from T0 (REM-02, REM-04, D-22). */
 export function plannedTimeline(t0: Date, gapMin: number, windowMin: number) {
@@ -68,16 +78,60 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
     validation = validateRoster(sheets, ctx.config);
   } catch (e) {
     if (!(e instanceof FileTypeError)) throw e;
-    const err: ValidationError = { code: e.code, sheet: "Workbook", row: null, column: null, problem: e.message.replace(/\.$/, ""), fix: "Download the official template, fill it in and save as .xlsx." };
+    const err: ValidationError = {
+      code: e.code,
+      sheet: "Workbook",
+      row: null,
+      column: null,
+      problem: e.message.replace(/\.$/, ""),
+      fix: "Download the official template, fill it in and save as .xlsx.",
+    };
+    if (input.dryRun)
+      return {
+        ok: false,
+        uploadId: "",
+        errors: [err],
+        errorLines: [formatError(err)],
+        warnings: [],
+        hostNotified: false,
+        message: e.message,
+      };
     const [u] = await ctx.db
       .insert(uploads)
-      .values({ filename: input.filename.slice(0, 200), sizeBytes: input.bytes.byteLength, accepted: false, errors: [err], warnings: [], ipHash: input.ipHash ?? null, createdAt: now })
+      .values({
+        filename: input.filename.slice(0, 200),
+        sizeBytes: input.bytes.byteLength,
+        accepted: false,
+        errors: [err],
+        warnings: [],
+        ipHash: input.ipHash ?? null,
+        createdAt: now,
+      })
       .returning();
-    return { ok: false, uploadId: u.id, errors: [err], errorLines: [formatError(err)], warnings: [], hostNotified: false, message: e.message };
+    return {
+      ok: false,
+      uploadId: u.id,
+      errors: [err],
+      errorLines: [formatError(err)],
+      warnings: [],
+      hostNotified: false,
+      message: e.message,
+    };
   }
 
   if (!validation.ok) {
     const lines = validation.errors.map(formatError);
+    // F-15 preview: validate only; the real (recorded) attempt follows.
+    if (input.dryRun)
+      return {
+        ok: false,
+        uploadId: "",
+        errors: validation.errors,
+        errorLines: lines,
+        warnings: validation.warnings,
+        hostNotified: false,
+        message: "The guest list has problems.",
+      };
     const [u] = await ctx.db
       .insert(uploads)
       .values({
@@ -95,16 +149,25 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
       })
       .returning();
     let hostNotified = false;
-    if (validation.hostEmail && !input.dryRun) {
+    if (validation.hostEmail) {
       // IN-13: exactly one email, to the host only.
       const r = rejectionEmail(validation.eventId, lines);
-      const out = await send(ctx, { kind: "rejection", uploadId: u.id, eventId: validation.eventId, hostEmail: validation.hostEmail }, {
-        to: validation.hostEmail,
-        recipient: { kind: "host" },
-        type: "REJECTED",
-        seq: 1,
-        ...r,
-      });
+      const out = await send(
+        ctx,
+        {
+          kind: "rejection",
+          uploadId: u.id,
+          eventId: validation.eventId,
+          hostEmail: validation.hostEmail,
+        },
+        {
+          to: validation.hostEmail,
+          recipient: { kind: "host" },
+          type: "REJECTED",
+          seq: 1,
+          ...r,
+        },
+      );
       hostNotified = out === "sent";
       await ctx.db.update(uploads).set({ hostNotified }).where(eq(uploads.id, u.id));
     }
@@ -132,7 +195,11 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
       eventName: e.eventName,
       guests: gs.length,
       warnings,
-      timeline: { t0: tl.t0.toISOString(), reminders: tl.reminders.map((d) => d.toISOString()), closeAt: tl.closeAt.toISOString() },
+      timeline: {
+        t0: tl.t0.toISOString(),
+        reminders: tl.reminders.map((d) => d.toISOString()),
+        closeAt: tl.closeAt.toISOString(),
+      },
       invitesSent: 0,
       preview: {
         capacity: e.capacity,
@@ -140,13 +207,21 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
         gapMin: e.gapMin,
         gapDefaulted: e.gapDefaulted,
         windowMin: e.windowMin,
-        guests: gs.map((g) => ({ guestId: g.guestId, name: g.name, email: maskEmail(g.email), vip: g.vip })),
+        guests: gs.map((g) => ({
+          guestId: g.guestId,
+          name: g.name,
+          email: maskEmail(g.email),
+          vip: g.vip,
+        })),
       },
     };
   }
 
   // IN-15 / D-26 / X-21: a second upload for an ACTIVE event_id is rejected (partial unique index).
-  const activeRows = await ctx.db.select({ runId: events.runId, status: events.status }).from(events).where(eq(events.eventId, e.eventId));
+  const activeRows = await ctx.db
+    .select({ runId: events.runId, status: events.status })
+    .from(events)
+    .where(eq(events.eventId, e.eventId));
   if (activeRows.some((r) => r.status === "ACTIVE")) {
     return rejectActive(ctx, input, e.eventId, e.eventName, e.hostEmail, gs.length, warnings, now);
   }
@@ -203,13 +278,27 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
           replyToken: makeToken(row.runId, g.guestId),
         })),
       );
-      await tx.insert(audit).values({ runId: row.runId, reason: `UPLOAD accepted: ${gs.length} guests`, at: now });
+      await tx
+        .insert(audit)
+        .values({ runId: row.runId, reason: `UPLOAD accepted: ${gs.length} guests`, at: now });
       return { runId: row.runId, uploadId: u.id };
     }));
   } catch (err) {
     // race on the partial unique index
-    if (String((err as Error)?.message ?? err).includes("events_active_event_id") || String((err as { cause?: Error })?.cause?.message ?? "").includes("events_active_event_id")) {
-      return rejectActive(ctx, input, e.eventId, e.eventName, e.hostEmail, gs.length, warnings, now);
+    if (
+      String((err as Error)?.message ?? err).includes("events_active_event_id") ||
+      String((err as { cause?: Error })?.cause?.message ?? "").includes("events_active_event_id")
+    ) {
+      return rejectActive(
+        ctx,
+        input,
+        e.eventId,
+        e.eventName,
+        e.hostEmail,
+        gs.length,
+        warnings,
+        now,
+      );
     }
     throw err;
   }
@@ -225,7 +314,11 @@ export async function handleUpload(ctx: Ctx, input: UploadInput): Promise<Upload
     eventName: e.eventName,
     guests: gs.length,
     warnings,
-    timeline: { t0: tl.t0.toISOString(), reminders: tl.reminders.map((d) => d.toISOString()), closeAt: tl.closeAt.toISOString() },
+    timeline: {
+      t0: tl.t0.toISOString(),
+      reminders: tl.reminders.map((d) => d.toISOString()),
+      closeAt: tl.closeAt.toISOString(),
+    },
     invitesSent,
   };
 }
@@ -250,16 +343,43 @@ async function rejectActive(
   };
   const [u] = await ctx.db
     .insert(uploads)
-    .values({ filename: input.filename.slice(0, 200), sizeBytes: input.bytes.byteLength, eventId, eventName, hostEmail, accepted: false, errors: [err], warnings, guestCount, ipHash: input.ipHash ?? null, createdAt: now })
+    .values({
+      filename: input.filename.slice(0, 200),
+      sizeBytes: input.bytes.byteLength,
+      eventId,
+      eventName,
+      hostEmail,
+      accepted: false,
+      errors: [err],
+      warnings,
+      guestCount,
+      ipHash: input.ipHash ?? null,
+      createdAt: now,
+    })
     .returning();
   const lines = [formatError(err)];
-  const out = await send(ctx, { kind: "rejection", uploadId: u.id, eventId, hostEmail }, {
-    to: hostEmail,
-    recipient: { kind: "host" },
-    type: "REJECTED",
-    seq: 1,
-    ...rejectionEmail(eventId, lines),
-  });
-  await ctx.db.update(uploads).set({ hostNotified: out === "sent" }).where(eq(uploads.id, u.id));
-  return { ok: false, uploadId: u.id, errors: [err], errorLines: lines, warnings, hostNotified: out === "sent", message: `${eventId} is already running. The second upload was rejected and no invitations were sent.` };
+  const out = await send(
+    ctx,
+    { kind: "rejection", uploadId: u.id, eventId, hostEmail },
+    {
+      to: hostEmail,
+      recipient: { kind: "host" },
+      type: "REJECTED",
+      seq: 1,
+      ...rejectionEmail(eventId, lines),
+    },
+  );
+  await ctx.db
+    .update(uploads)
+    .set({ hostNotified: out === "sent" })
+    .where(eq(uploads.id, u.id));
+  return {
+    ok: false,
+    uploadId: u.id,
+    errors: [err],
+    errorLines: lines,
+    warnings,
+    hostNotified: out === "sent",
+    message: `${eventId} is already running. The second upload was rejected and no invitations were sent.`,
+  };
 }

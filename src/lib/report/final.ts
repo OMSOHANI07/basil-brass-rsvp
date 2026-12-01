@@ -36,30 +36,47 @@ export function dietCounts(seatedPeople: { diet: string[] }[]): [string, number]
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
   }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return [...counts.entries()].sort(
+    (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+  );
 }
 
 export function formatReport(lines: ReportLine[], seatedPeople: { diet: string[] }[]): string {
   const total = lines.reduce((s, l) => s + (l.status === "ATTENDING" ? l.count : 0), 0);
-  const guestBlock = lines.map((l) => `${l.guestId} | ${l.status} | ${l.status === "ATTENDING" ? l.count : 0}\n`).join("");
+  const guestBlock = lines
+    .map((l) => `${l.guestId} | ${l.status} | ${l.status === "ATTENDING" ? l.count : 0}\n`)
+    .join("");
   const diets = total === 0 ? [["None", 0] as [string, number]] : dietCounts(seatedPeople);
   const dietBlock = diets.map(([label, n]) => `${label}: ${n}\n`).join("");
   return `${guestBlock}\nTotal headcount: ${total}\n\nDietary requirements:\n${dietBlock}`;
 }
 
 /** The seated people of a party: guest, then the first (seats - 1) plus-ones in the order mentioned. */
-export function seatedPeopleOf(people: { who: string; diet: string[] }[] | null, seats: number): { diet: string[] }[] {
+export function seatedPeopleOf(
+  people: { who: string; diet: string[] }[] | null,
+  seats: number,
+): { diet: string[] }[] {
   const out: { diet: string[] }[] = [];
   for (let i = 0; i < seats; i++) out.push({ diet: people?.[i]?.diet ?? ["NONE"] });
   return out;
 }
 
-export const LINE_RE = /^(?<id>[^\s|]+) \| (?<st>ATTENDING|DECLINED|WAITLISTED|NO_REPLY) \| (?<n>\d+)$/;
+export const LINE_RE =
+  /^(?<id>[^\s|]+) \| (?<st>ATTENDING|DECLINED|WAITLISTED|NO_REPLY) \| (?<n>\d+)$/;
 export const TOTAL_RE = /^Total headcount: (?<n>\d+)$/;
 export const DIET_RE = /^(?<label>[^:]+): (?<n>\d+)$/;
 
 /** F-07: CSV of the final report (guest_id, name, status, count, diets). */
-export function reportCsv(rows: { guestId: string; name: string; status: string; count: number; diets: string }[]): string {
+export function reportCsv(
+  rows: { guestId: string; name: string; status: string; count: number; diets: string }[],
+): string {
   const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-  return ["guest_id,name,status,count,diets", ...rows.map((r) => [r.guestId, r.name, r.status, String(r.count), r.diets].map(esc).join(","))].join("\n") + "\n";
+  return (
+    [
+      "guest_id,name,status,count,diets",
+      ...rows.map((r) =>
+        [r.guestId, r.name, r.status, String(r.count), r.diets].map(esc).join(","),
+      ),
+    ].join("\n") + "\n"
+  );
 }

@@ -25,9 +25,15 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       className="grid size-9 shrink-0 place-items-center rounded-full text-ink-soft transition hover:bg-[var(--hairline)] hover:text-ink"
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to evening service (dark mode)"}
+      aria-label={
+        theme === "dark" ? "Switch to light mode" : "Switch to evening service (dark mode)"
+      }
     >
-      {theme === "dark" ? <Sun size={17} strokeWidth={1.6} /> : <Moon size={17} strokeWidth={1.6} />}
+      {theme === "dark" ? (
+        <Sun size={17} strokeWidth={1.6} />
+      ) : (
+        <Moon size={17} strokeWidth={1.6} />
+      )}
     </button>
   );
 }

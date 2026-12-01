@@ -66,7 +66,9 @@ describe("Invitations (TC-I)", () => {
     const g = await s.guest("G001");
     expect(g.inviteMessageId).toBe(s.transport.sent[0].messageId);
     await s.runUntil(21);
-    const rem = s.transport.sent.find((m) => m.subject.includes("Reminder") && m.to === "g001@x.test")!;
+    const rem = s.transport.sent.find(
+      (m) => m.subject.includes("Reminder") && m.to === "g001@x.test",
+    )!;
     expect(rem.inReplyTo).toBe(g.inviteMessageId);
     expect(rem.references).toEqual([g.inviteMessageId]);
   });
@@ -142,7 +144,10 @@ describe("Reminders (TC-R)", () => {
 
   it("TC-R08 out-of-office is not a reply: reminders at T20, T40 still sent; no auto-response (X-30, D-16)", async () => {
     await basic({}, 1);
-    await s.reply(2, "G001", "I am out of the office until 5 Dec.", undefined, { headers: { "Auto-Submitted": "auto-replied" }, subject: "Automatic reply: invitation" });
+    await s.reply(2, "G001", "I am out of the office until 5 Dec.", undefined, {
+      headers: { "Auto-Submitted": "auto-replied" },
+      subject: "Automatic reply: invitation",
+    });
     await s.runUntil(91);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0", "REMINDER@20", "REMINDER@40"]);
     expect((await s.inboundRows())[0].kind).toBe("AUTO");
@@ -180,7 +185,9 @@ describe("Reminders (TC-R)", () => {
   it("TC-R12 blank gap uses default 15 (window 45): warning; R1 T15, R2 T30 (REM-08)", async () => {
     s = await Scenario.create();
     const r = await s.uploadSpec(FIXTURES.blank_gap);
-    expect(r.ok && r.warnings.some((w) => w.code === "X-29" && w.message.includes("15 minutes"))).toBe(true);
+    expect(
+      r.ok && r.warnings.some((w) => w.code === "X-29" && w.message.includes("15 minutes")),
+    ).toBe(true);
     expect((await s.event()).gapMin).toBe(15);
     await s.runUntil(46);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0", "REMINDER@15", "REMINDER@30"]);
@@ -190,7 +197,9 @@ describe("Reminders (TC-R)", () => {
   it("TC-R13 very short gap 3, window 45: accepted with spam warning; R1 T3, R2 T6 (REM-09)", async () => {
     s = await Scenario.create();
     const r = await s.uploadSpec(FIXTURES.short_gap);
-    expect(r.ok && r.warnings.some((w) => w.code === "X-29" && /spammed/.test(w.message))).toBe(true);
+    expect(r.ok && r.warnings.some((w) => w.code === "X-29" && /spammed/.test(w.message))).toBe(
+      true,
+    );
     await s.runUntil(46);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0", "REMINDER@3", "REMINDER@6"]);
     await s.assertFamilyA();

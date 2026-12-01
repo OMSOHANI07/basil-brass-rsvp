@@ -4,8 +4,11 @@ import path from "node:path";
 
 const dir = path.join(process.cwd(), "drizzle");
 const stmts: string[] = [];
-for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
-  for (const s of readFileSync(path.join(dir, f), "utf8").split("--> statement-breakpoint")) if (s.trim()) stmts.push(s.trim());
+for (const f of readdirSync(dir)
+  .filter((x) => x.endsWith(".sql"))
+  .sort()) {
+  for (const s of readFileSync(path.join(dir, f), "utf8").split("--> statement-breakpoint"))
+    if (s.trim()) stmts.push(s.trim());
 }
 writeFileSync(
   "src/lib/store/migrations.generated.ts",

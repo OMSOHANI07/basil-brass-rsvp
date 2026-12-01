@@ -5,7 +5,13 @@ import { HistoryDetail } from "../HistoryDetail";
 
 export const metadata: Metadata = { title: "Event record" };
 
-export default async function HistoryItem({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ kind?: string }> }) {
+export default async function HistoryItem({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ kind?: string }>;
+}) {
   const { id } = await params;
   const { kind } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();

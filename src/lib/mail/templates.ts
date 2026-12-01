@@ -18,7 +18,11 @@ const QUESTIONS = [
 ];
 
 function esc(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 /** Classy, light HTML wrapper: ivory, serif heading, brass hairline. Content mirrors the text part. */
@@ -67,9 +71,18 @@ export function reminderEmail(ev: EventInfo, guestName: string): Rendered {
 export const CLARIFY_ATTENDANCE = "Will you be attending - yes or no?";
 export const CLARIFY_PARTY = "How many people in total, including you?";
 
-export function clarifyEmail(ev: EventInfo, guestName: string, q: "attendance" | "party" | "both"): Rendered {
+export function clarifyEmail(
+  ev: EventInfo,
+  guestName: string,
+  q: "attendance" | "party" | "both",
+): Rendered {
   const subject = `[${ev.eventId}] Quick question about your RSVP`;
-  const questions = q === "attendance" ? [CLARIFY_ATTENDANCE] : q === "party" ? [CLARIFY_PARTY] : [CLARIFY_ATTENDANCE, CLARIFY_PARTY];
+  const questions =
+    q === "attendance"
+      ? [CLARIFY_ATTENDANCE]
+      : q === "party"
+        ? [CLARIFY_PARTY]
+        : [CLARIFY_ATTENDANCE, CLARIFY_PARTY];
   const text = [
     `Hi ${firstName(guestName)}, thanks for your reply. To save you a seat we need a clear answer:`,
     "",
@@ -92,7 +105,12 @@ export function waitlistEmail(ev: EventInfo, guestName: string): Rendered {
   return { subject, text, html: htmlWrap("You are on the waitlist", text) };
 }
 
-export function partialEmail(ev: EventInfo, guestName: string, seated: number, waitlisted: number): Rendered {
+export function partialEmail(
+  ev: EventInfo,
+  guestName: string,
+  seated: number,
+  waitlisted: number,
+): Rendered {
   const subject = `[${ev.eventId}] Your seat is confirmed - some of your guests are on the waitlist`;
   const text = [
     `Hi ${firstName(guestName)}, your seat at ${ev.eventName} is confirmed, with ${seated} seat(s) in total for your party.`,
@@ -148,7 +166,10 @@ export function noticeEmail(eventId: string, topic: string, body: string): Rende
 export function stillUnclearNotice(
   rows: { guestId: string; name: string; vip: boolean; lastReply: string }[],
 ): { topic: string; body: string } {
-  const lines = rows.map((r) => `${r.guestId} ${r.name} (${r.vip ? "VIP" : "not VIP"}): "${r.lastReply.replace(/\s+/g, " ").trim()}"`);
+  const lines = rows.map(
+    (r) =>
+      `${r.guestId} ${r.name} (${r.vip ? "VIP" : "not VIP"}): "${r.lastReply.replace(/\s+/g, " ").trim()}"`,
+  );
   return {
     topic: "guests still unclear after follow-up",
     body: [

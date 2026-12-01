@@ -6,7 +6,13 @@
 import { ImapFlow } from "imapflow";
 import { simpleParser, type ParsedMail } from "mailparser";
 import nodemailer, { type Transporter } from "nodemailer";
-import { PermanentSendError, TransientSendError, type IncomingMail, type MailTransport, type OutgoingMail } from "./transport";
+import {
+  PermanentSendError,
+  TransientSendError,
+  type IncomingMail,
+  type MailTransport,
+  type OutgoingMail,
+} from "./transport";
 
 export class GmailTransport implements MailTransport {
   readonly mode = "gmail" as const;
@@ -18,7 +24,12 @@ export class GmailTransport implements MailTransport {
     private readonly appPassword: string,
   ) {
     [this.local, this.domain] = user.split("@");
-    this.smtp = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass: appPassword } });
+    this.smtp = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 465,
+      secure: true,
+      auth: { user, pass: appPassword },
+    });
   }
   replyAddress(token: string): string {
     return `${this.local}+${token}@${this.domain}`;
@@ -38,7 +49,10 @@ export class GmailTransport implements MailTransport {
         messageId: m.messageId,
         inReplyTo: m.inReplyTo,
         references: m.references,
-        headers: { "Auto-Submitted": "auto-generated", "X-Auto-Response-Suppress": "OOF, AutoReply" },
+        headers: {
+          "Auto-Submitted": "auto-generated",
+          "X-Auto-Response-Suppress": "OOF, AutoReply",
+        },
       });
     } catch (e) {
       const code = (e as { responseCode?: number }).responseCode;
@@ -47,18 +61,29 @@ export class GmailTransport implements MailTransport {
     }
   }
   async fetchInbound(): Promise<IncomingMail[]> {
-    const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user: this.user, pass: this.appPassword }, logger: false });
+    const client = new ImapFlow({
+      host: "imap.gmail.com",
+      port: 993,
+      secure: true,
+      auth: { user: this.user, pass: this.appPassword },
+      logger: false,
+    });
     await client.connect();
     const out: IncomingMail[] = [];
     const lock = await client.getMailboxLock("INBOX");
     try {
       const uids = (await client.search({ seen: false }, { uid: true })) || [];
       for (const uid of uids.slice(0, 200)) {
-        const msg = await client.fetchOne(String(uid), { source: true, internalDate: true }, { uid: true });
+        const msg = await client.fetchOne(
+          String(uid),
+          { source: true, internalDate: true },
+          { uid: true },
+        );
         if (!msg || !msg.source) continue;
         const parsed: ParsedMail = await simpleParser(msg.source);
         const headers: Record<string, string> = {};
-        for (const [k, v] of parsed.headers) headers[k.toLowerCase()] = typeof v === "string" ? v : JSON.stringify(v);
+        for (const [k, v] of parsed.headers)
+          headers[k.toLowerCase()] = typeof v === "string" ? v : JSON.stringify(v);
         const cal = parsed.attachments.find((a) => /text\/calendar/i.test(a.contentType));
         const toList = Array.isArray(parsed.to) ? parsed.to : parsed.to ? [parsed.to] : [];
         out.push({
@@ -68,9 +93,16 @@ export class GmailTransport implements MailTransport {
           subject: parsed.subject ?? "",
           text: parsed.text ?? "",
           headers,
-          receivedAt: msg.internalDate instanceof Date ? msg.internalDate : new Date(String(msg.internalDate)),
+          receivedAt:
+            msg.internalDate instanceof Date
+              ? msg.internalDate
+              : new Date(String(msg.internalDate)),
           inReplyTo: parsed.inReplyTo,
-          references: Array.isArray(parsed.references) ? parsed.references : parsed.references ? [parsed.references] : undefined,
+          references: Array.isArray(parsed.references)
+            ? parsed.references
+            : parsed.references
+              ? [parsed.references]
+              : undefined,
           calendar: cal ? cal.content.toString("utf8") : undefined,
         });
         await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });

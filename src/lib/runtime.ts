@@ -19,7 +19,11 @@ class UnavailableModel implements ModelClient {
 }
 
 export function mailMode(): "simulation" | "gmail" {
-  return process.env.MAIL_MODE === "gmail" && process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD ? "gmail" : "simulation";
+  return process.env.MAIL_MODE === "gmail" &&
+    process.env.GMAIL_USER &&
+    process.env.GMAIL_APP_PASSWORD
+    ? "gmail"
+    : "simulation";
 }
 
 let transport: MailTransport | null = null;
@@ -27,14 +31,20 @@ let transport: MailTransport | null = null;
 export async function getCtx(): Promise<Ctx> {
   const config = loadConfig();
   if (!transport) {
-    transport = mailMode() === "gmail" ? new GmailTransport(process.env.GMAIL_USER!, process.env.GMAIL_APP_PASSWORD!) : new SimulationTransport();
+    transport =
+      mailMode() === "gmail"
+        ? new GmailTransport(process.env.GMAIL_USER!, process.env.GMAIL_APP_PASSWORD!)
+        : new SimulationTransport();
   }
   const key = process.env.GEMINI_API_KEY;
   return {
     db: await getDb(),
     clock: new SystemClock(),
     transport,
-    classifier: new RuleWrappedClassifier(key ? new GeminiModel(key) : new UnavailableModel(), config),
+    classifier: new RuleWrappedClassifier(
+      key ? new GeminiModel(key) : new UnavailableModel(),
+      config,
+    ),
     config,
     log: new ConsoleLogger(),
   };

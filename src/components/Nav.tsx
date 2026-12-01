@@ -17,7 +17,11 @@ export function Nav({ simulation }: { simulation: boolean }) {
   return (
     <nav aria-label="Main" className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
       <div className="glass mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-3 py-2 sm:px-5">
-        <Link href="/" className="flex shrink-0 items-center gap-2 rounded-full pr-2" aria-label="Basil & Brass home">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2 rounded-full pr-2"
+          aria-label="Basil & Brass home"
+        >
           <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
             <circle cx="16" cy="16" r="15" fill="none" stroke="url(#nb)" strokeWidth="1.4" />
             <circle cx="16" cy="16" r="9.5" fill="none" stroke="url(#nb)" strokeWidth="0.9" />
@@ -40,7 +44,11 @@ export function Nav({ simulation }: { simulation: boolean }) {
                 className={`relative block rounded-full px-2.5 py-1.5 transition-colors sm:px-3.5 ${active(l.href) ? "text-ink" : "text-ink-soft hover:text-ink"}`}
               >
                 {active(l.href) && (
-                  <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-[var(--hairline-strong)]" transition={{ type: "spring", stiffness: 380, damping: 32 }} />
+                  <motion.span
+                    layoutId="nav-pill"
+                    className="absolute inset-0 -z-10 rounded-full bg-[var(--hairline-strong)]"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
                 )}
                 {l.label}
               </Link>

@@ -14,7 +14,8 @@ const OPT_OUT_RE =
 const TENTATIVE_RE =
   /\b(maybe|may be|mayb|probably|prob|not sure|unsure|let me check|will check|need to check|have to check|will try|i'?ll try|try to (come|make|join|attend)|depends|depending|tentative(ly)?|50-50|fifty[- ]fifty|should be able|might|perhaps|possibly|hopefully|shayad|pakka nahi|pata nahi|dekhta hu|dekhte hai|dekhti hu|kadachit|nakki nahi|sangto|let you know|confirm later|will confirm|tbc|tbd)\b/i;
 
-const MODIFIERS = "(maybe|probably|tentatively|likely|hopefully|possibly|mostly|should be|i think|i guess)";
+const MODIFIERS =
+  "(maybe|probably|tentatively|likely|hopefully|possibly|mostly|should be|i think|i guess)";
 const EXPLICIT_YES =
   /\b(yes+|yeah|yep|yup|sure|definitely|absolutely|of course|count me in|i'?ll be there|i will be there|i'?ll come|i will come|i'?m coming|i am coming|coming|will attend|i'?ll attend|attending|see you there|haan|ha+n ji|ji haan|zaroor|pakka aaunga|aaunga|aaungi|aa raha|aa rahi|yeto|yete|yenar|nakki|cmng)\b/i;
 const EXPLICIT_NO =
@@ -77,7 +78,10 @@ function attending(plusOnes: number, evidence: string, diet: string[] = ["NONE"]
     plus_ones: plusOnes,
     party_size_clear: true,
     attendance_clear: true,
-    people: [{ who: "guest", diet }, ...Array.from({ length: plusOnes }, (_, i) => ({ who: `plus_one_${i + 1}`, diet: ["NONE"] }))],
+    people: [
+      { who: "guest", diet },
+      ...Array.from({ length: plusOnes }, (_, i) => ({ who: `plus_one_${i + 1}`, diet: ["NONE"] })),
+    ],
     opt_out: false,
     auto_reply: false,
     mentions_other_guests: false,
@@ -89,18 +93,29 @@ function attending(plusOnes: number, evidence: string, diet: string[] = ["NONE"]
 }
 
 function declined(evidence: string): Classification {
-  return { ...unclear(evidence), intent: "DECLINED", plus_ones: 0, party_size_clear: true, attendance_clear: true };
+  return {
+    ...unclear(evidence),
+    intent: "DECLINED",
+    plus_ones: 0,
+    party_size_clear: true,
+    attendance_clear: true,
+  };
 }
 
 /** RPL-15: iCalendar REPLY with PARTSTAT. */
-export function calendarPartstat(ics: string | undefined | null): "ACCEPTED" | "DECLINED" | "TENTATIVE" | null {
+export function calendarPartstat(
+  ics: string | undefined | null,
+): "ACCEPTED" | "DECLINED" | "TENTATIVE" | null {
   if (!ics || !/METHOD:\s*REPLY/i.test(ics)) return null;
   const m = /PARTSTAT=(ACCEPTED|DECLINED|TENTATIVE)/i.exec(ics);
   return m ? (m[1].toUpperCase() as "ACCEPTED" | "DECLINED" | "TENTATIVE") : null;
 }
 
 /** Pre-model rules. Returns a final classification when the model is not needed. */
-export function preRules(text: string, calendar?: string | null): { result: Classification | null; applied: string[] } {
+export function preRules(
+  text: string,
+  calendar?: string | null,
+): { result: Classification | null; applied: string[] } {
   const ps = calendarPartstat(calendar);
   const t = text.trim();
   if (ps && !t) {
@@ -113,20 +128,44 @@ export function preRules(text: string, calendar?: string | null): { result: Clas
 }
 
 const ALLERGY_KEYWORDS: [RegExp, string][] = [
-  [/\b(nut|nuts|peanut|peanuts|almond|cashew|walnut|tree[- ]nut)s?\b[^.]{0,30}\b(allerg|free|intoleran)|\ballerg\w*\b[^.]{0,30}\b(nut|nuts|peanut|peanuts|almond|cashew|walnut)s?\b|\bno (nuts|peanuts)\b/i, "NUT_ALLERGY"],
-  [/\b(shellfish|prawn|prawns|shrimp|crab|lobster|seafood)\b[^.]{0,30}\b(allerg|intoleran)|\ballerg\w*\b[^.]{0,30}\b(shellfish|prawns?|shrimp|crab|lobster|seafood)\b/i, "SHELLFISH_ALLERGY"],
-  [/\b(gluten[- ]?free|celiac|coeliac|gluten (allergy|intoleran\w*)|no gluten|allergic to gluten)\b/i, "GLUTEN_FREE"],
+  [
+    /\b(nut|nuts|peanut|peanuts|almond|cashew|walnut|tree[- ]nut)s?\b[^.]{0,30}\b(allerg|free|intoleran)|\ballerg\w*\b[^.]{0,30}\b(nut|nuts|peanut|peanuts|almond|cashew|walnut)s?\b|\bno (nuts|peanuts)\b/i,
+    "NUT_ALLERGY",
+  ],
+  [
+    /\b(shellfish|prawn|prawns|shrimp|crab|lobster|seafood)\b[^.]{0,30}\b(allerg|intoleran)|\ballerg\w*\b[^.]{0,30}\b(shellfish|prawns?|shrimp|crab|lobster|seafood)\b/i,
+    "SHELLFISH_ALLERGY",
+  ],
+  [
+    /\b(gluten[- ]?free|celiac|coeliac|gluten (allergy|intoleran\w*)|no gluten|allergic to gluten)\b/i,
+    "GLUTEN_FREE",
+  ],
   [/\b(lactose|dairy[- ]?free|no dairy|allergic to (milk|dairy)|milk allergy)\b/i, "LACTOSE_FREE"],
 ];
 
-export function postRules(text: string, c: Classification, threshold: number, calendar?: string | null): { result: Classification; applied: string[] } {
+export function postRules(
+  text: string,
+  c: Classification,
+  threshold: number,
+  calendar?: string | null,
+): { result: Classification; applied: string[] } {
   const applied: string[] = [];
-  let r: Classification = { ...c, people: c.people.map((p) => ({ ...p, diet: [...new Set(p.diet.map(normaliseDiet))] })) };
+  let r: Classification = {
+    ...c,
+    people: c.people.map((p) => ({ ...p, diet: [...new Set(p.diet.map(normaliseDiet))] })),
+  };
 
   const ps = calendarPartstat(calendar);
   if (ps) {
     applied.push("ical");
-    if (ps === "ACCEPTED" && r.intent !== "DECLINED") r = { ...r, intent: "ATTENDING", attendance_clear: true, plus_ones: r.plus_ones ?? 0, party_size_clear: true };
+    if (ps === "ACCEPTED" && r.intent !== "DECLINED")
+      r = {
+        ...r,
+        intent: "ATTENDING",
+        attendance_clear: true,
+        plus_ones: r.plus_ones ?? 0,
+        party_size_clear: true,
+      };
     if (ps === "DECLINED") r = { ...r, intent: "DECLINED", attendance_clear: true, plus_ones: 0 };
     if (ps === "TENTATIVE") r = { ...r, intent: "UNCLEAR", attendance_clear: false };
   }
@@ -138,7 +177,11 @@ export function postRules(text: string, c: Classification, threshold: number, ca
     r = { ...r, suspicious_instructions: true };
     applied.push("injection_keyword");
   }
-  if (r.intent === "ATTENDING" && isSelfDecline(text) && !hasUnmodified(EXPLICIT_YES, text.replace(SELF_DECLINE_RE, " "))) {
+  if (
+    r.intent === "ATTENDING" &&
+    isSelfDecline(text) &&
+    !hasUnmodified(EXPLICIT_YES, text.replace(SELF_DECLINE_RE, " "))
+  ) {
     r = { ...r, intent: "DECLINED", plus_ones: 0, attendance_clear: true };
     applied.push("explicit_decline");
   }
@@ -155,7 +198,12 @@ export function postRules(text: string, c: Classification, threshold: number, ca
       r = { ...r, party_size_clear: false };
       applied.push("party_size_unknown");
     } else {
-      r = { ...r, party_size_clear: true, attendance_clear: true, people: shapePeople(r.people, r.plus_ones) };
+      r = {
+        ...r,
+        party_size_clear: true,
+        attendance_clear: true,
+        people: shapePeople(r.people, r.plus_ones),
+      };
       // Allergy safety net (E-B11): an allergy named in the text is never dropped.
       for (const [re, code] of ALLERGY_KEYWORDS) {
         if (re.test(text) && !r.people.some((p) => p.diet.includes(code))) {
@@ -174,7 +222,10 @@ export function postRules(text: string, c: Classification, threshold: number, ca
 }
 
 /** Guest first, then each plus-one; missing people default to NONE; NONE never mixed with real codes. */
-export function shapePeople(people: { who: string; diet: string[] }[], plusOnes: number): { who: string; diet: string[] }[] {
+export function shapePeople(
+  people: { who: string; diet: string[] }[],
+  plusOnes: number,
+): { who: string; diet: string[] }[] {
   const out: { who: string; diet: string[] }[] = [];
   for (let i = 0; i <= plusOnes; i++) {
     const p = people[i];
@@ -185,13 +236,21 @@ export function shapePeople(people: { who: string; diet: string[] }[], plusOnes:
   return out;
 }
 
-const TRIVIAL_YES = /^(yes|y|yes please|yes!|yes\.|yep|yeah|sure|count me in|i'?ll be there|yes,? i'?ll be there\.?)$/i;
-const TRIVIAL_NO = /^(no|n|no thanks|no thank you|no,? thanks|can'?t make it|cannot make it|sorry,? can'?t make it\.?)$/i;
+const TRIVIAL_YES =
+  /^(yes|y|yes please|yes!|yes\.|yep|yeah|sure|count me in|i'?ll be there|yes,? i'?ll be there\.?)$/i;
+const TRIVIAL_NO =
+  /^(no|n|no thanks|no thank you|no,? thanks|can'?t make it|cannot make it|sorry,? can'?t make it\.?)$/i;
 
 /** X-50 fallback: only exact short answers are classified without the LLM. */
 export function fallbackClassify(text: string): Classification | null {
-  const t = text.trim().replace(/[.!]+$/, "").trim();
-  if (isOptOut(t) && /^(stop|unsubscribe|remove me|stop emailing me|please stop emailing me)$/i.test(t)) {
+  const t = text
+    .trim()
+    .replace(/[.!]+$/, "")
+    .trim();
+  if (
+    isOptOut(t) &&
+    /^(stop|unsubscribe|remove me|stop emailing me|please stop emailing me)$/i.test(t)
+  ) {
     return { ...unclear(t), opt_out: true };
   }
   if (TRIVIAL_YES.test(t)) return attending(0, t);

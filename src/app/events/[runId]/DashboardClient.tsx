@@ -1,16 +1,40 @@
 "use client";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { AlertOctagon, ArrowDownLeft, ArrowUpRight, Bell, Crown, FileText, PauseCircle, X } from "lucide-react";
+import {
+  AlertOctagon,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Bell,
+  Crown,
+  FileText,
+  PauseCircle,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { SeatingChart } from "@/components/SeatingChart";
-import { CountdownRing, Gauge, RollingNumber, Skeleton, StateChip, VipBadge } from "@/components/ui";
+import {
+  CountdownRing,
+  Gauge,
+  RollingNumber,
+  Skeleton,
+  StateChip,
+  VipBadge,
+} from "@/components/ui";
 import type { DashboardData } from "@/lib/history/dashboard";
 import { formatIST, formatISTShort, formatISTTime } from "@/lib/time";
 
-const FILTERS = ["All", "Attending", "Unclear", "Awaiting", "Declined", "Waitlisted", "VIP"] as const;
+const FILTERS = [
+  "All",
+  "Attending",
+  "Unclear",
+  "Awaiting",
+  "Declined",
+  "Waitlisted",
+  "VIP",
+] as const;
 
 export function useDashboard(runId: string, initial: DashboardData | null) {
   const [data, setData] = useState<DashboardData | null>(initial);
@@ -52,22 +76,33 @@ export function EmailDialog({ item, onClose }: { item: Activity | null; onClose:
             <>
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <div className="eyebrow">{item.dir === "out" ? `Sent · ${item.type}` : `Received · ${item.type}`}</div>
-                  <Dialog.Title className="font-display mt-1 text-2xl leading-tight">{item.subject || "(no subject)"}</Dialog.Title>
+                  <div className="eyebrow">
+                    {item.dir === "out" ? `Sent · ${item.type}` : `Received · ${item.type}`}
+                  </div>
+                  <Dialog.Title className="font-display mt-1 text-2xl leading-tight">
+                    {item.subject || "(no subject)"}
+                  </Dialog.Title>
                   <Dialog.Description className="mt-1 text-sm text-ink-soft">
                     {item.dir === "out" ? "To" : "From"} {item.to} · {formatIST(new Date(item.at))}
                   </Dialog.Description>
                 </div>
-                <Dialog.Close className="grid size-9 place-items-center rounded-full hover:bg-[var(--hairline)]" aria-label="Close">
+                <Dialog.Close
+                  className="grid size-9 place-items-center rounded-full hover:bg-[var(--hairline)]"
+                  aria-label="Close"
+                >
                   <X size={18} />
                 </Dialog.Close>
               </div>
               <div className="brass-line my-5" />
-              <pre className="whitespace-pre-wrap break-words font-sans text-[15px] leading-relaxed">{item.body || "(empty)"}</pre>
+              <pre className="whitespace-pre-wrap break-words font-sans text-[15px] leading-relaxed">
+                {item.body || "(empty)"}
+              </pre>
               {"classification" in item && item.classification ? (
                 <details className="mt-5 rounded-2xl border border-[var(--hairline)] p-4 text-sm">
                   <summary className="cursor-pointer text-ink-soft">How we read it</summary>
-                  <pre className="mt-3 overflow-x-auto text-xs">{JSON.stringify(item.classification, null, 2)}</pre>
+                  <pre className="mt-3 overflow-x-auto text-xs">
+                    {JSON.stringify(item.classification, null, 2)}
+                  </pre>
                 </details>
               ) : null}
             </>
@@ -82,12 +117,31 @@ export function DietChart({ diets }: { diets: [string, number][] }) {
   if (!diets.length) return <p className="text-sm text-ink-faint">No confirmed diners yet.</p>;
   const data = diets.map(([label, n]) => ({ label, n }));
   return (
-    <div style={{ height: Math.max(120, data.length * 34) }} role="img" aria-label={`Dietary breakdown: ${diets.map(([l, n]) => `${l} ${n}`).join(", ")}`}>
+    <div
+      style={{ height: Math.max(120, data.length * 34) }}
+      role="img"
+      aria-label={`Dietary breakdown: ${diets.map(([l, n]) => `${l} ${n}`).join(", ")}`}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
           <XAxis type="number" hide allowDecimals={false} />
-          <YAxis type="category" dataKey="label" width={118} tick={{ fill: "var(--ink-soft)", fontSize: 12 }} axisLine={false} tickLine={false} />
-          <Tooltip cursor={{ fill: "var(--hairline)" }} contentStyle={{ background: "var(--surface-solid)", border: "1px solid var(--hairline)", borderRadius: 12, color: "var(--ink)" }} />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={118}
+            tick={{ fill: "var(--ink-soft)", fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            cursor={{ fill: "var(--hairline)" }}
+            contentStyle={{
+              background: "var(--surface-solid)",
+              border: "1px solid var(--hairline)",
+              borderRadius: 12,
+              color: "var(--ink)",
+            }}
+          />
           <Bar dataKey="n" name="People" fill="var(--basil)" radius={[0, 8, 8, 0]} barSize={14} />
         </BarChart>
       </ResponsiveContainer>
@@ -101,9 +155,19 @@ function ActivityFeed({ items, onOpen }: { items: Activity[]; onOpen: (a: Activi
     <ul className="max-h-[460px] space-y-1 overflow-y-auto pr-1">
       <AnimatePresence initial={false}>
         {items.map((a) => (
-          <motion.li key={a.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
-            <button onClick={() => onOpen(a)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[var(--hairline)]">
-              <span className={`grid size-7 shrink-0 place-items-center rounded-full ${a.dir === "out" ? "bg-[var(--hairline)] text-ink-soft" : "bg-[var(--basil-soft)] text-basil"}`}>
+          <motion.li
+            key={a.id}
+            layout
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <button
+              onClick={() => onOpen(a)}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[var(--hairline)]"
+            >
+              <span
+                className={`grid size-7 shrink-0 place-items-center rounded-full ${a.dir === "out" ? "bg-[var(--hairline)] text-ink-soft" : "bg-[var(--basil-soft)] text-basil"}`}
+              >
                 {a.dir === "out" ? <ArrowUpRight size={14} /> : <ArrowDownLeft size={14} />}
               </span>
               <span className="min-w-0 flex-1">
@@ -112,7 +176,9 @@ function ActivityFeed({ items, onOpen }: { items: Activity[]; onOpen: (a: Activi
                   {a.type} · {a.guestId === "HOST" ? "host" : a.guestId}
                 </span>
               </span>
-              <span className="tnum shrink-0 text-xs text-ink-faint">{formatISTTime(new Date(a.at))}</span>
+              <span className="tnum shrink-0 text-xs text-ink-faint">
+                {formatISTTime(new Date(a.at))}
+              </span>
             </button>
           </motion.li>
         ))}
@@ -121,7 +187,13 @@ function ActivityFeed({ items, onOpen }: { items: Activity[]; onOpen: (a: Activi
   );
 }
 
-export function DashboardClient({ runId, initial }: { runId: string; initial: DashboardData | null }) {
+export function DashboardClient({
+  runId,
+  initial,
+}: {
+  runId: string;
+  initial: DashboardData | null;
+}) {
   const { data, error } = useDashboard(runId, initial);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [open, setOpen] = useState<Activity | null>(null);
@@ -140,7 +212,11 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
   if (!data) {
     return (
       <div className="mx-auto max-w-6xl space-y-6 px-6 pt-14" aria-busy="true">
-        {error ? <p className="panel rounded-3xl p-10 text-center">We could not load this evening. It may not exist.</p> : null}
+        {error ? (
+          <p className="panel rounded-3xl p-10 text-center">
+            We could not load this evening. It may not exist.
+          </p>
+        ) : null}
         <Skeleton className="h-12 w-72" />
         <div className="grid gap-6 md:grid-cols-3">
           <Skeleton className="h-52" />
@@ -160,21 +236,32 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
           <div className="flex items-center gap-3">
             <span className="eyebrow">{r.eventId}</span>
             <StateChip state={closed ? "CLOSED" : "ACTIVE"} pulse={!closed} />
-            {r.mailMode === "simulation" && <span className="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-xs text-ink-soft">Simulation</span>}
+            {r.mailMode === "simulation" && (
+              <span className="rounded-full border border-[var(--hairline-strong)] px-2.5 py-0.5 text-xs text-ink-soft">
+                Simulation
+              </span>
+            )}
           </div>
           <h1 className="font-display mt-2 text-5xl">{r.eventName}</h1>
           <p className="mt-1 text-sm text-ink-soft">
-            Invitations {r.t0 ? formatIST(new Date(r.t0)) : "—"} · closes {r.closeAt ? formatIST(new Date(r.closeAt)) : "—"} · report to {r.hostEmail}
+            Invitations {r.t0 ? formatIST(new Date(r.t0)) : "—"} · closes{" "}
+            {r.closeAt ? formatIST(new Date(r.closeAt)) : "—"} · report to {r.hostEmail}
           </p>
         </div>
         <div className="flex gap-2">
           {r.finalized && (
-            <Link href={`/events/${runId}/report`} className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm text-[var(--base)]">
+            <Link
+              href={`/events/${runId}/report`}
+              className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm text-[var(--base)]"
+            >
               <FileText size={15} /> Final report
             </Link>
           )}
           {r.mailMode === "simulation" && !closed && (
-            <Link href={`/simulation?run=${runId}`} className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 py-2.5 text-sm">
+            <Link
+              href={`/simulation?run=${runId}`}
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 py-2.5 text-sm"
+            >
               Reply as a guest
             </Link>
           )}
@@ -185,7 +272,8 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
         <div role="alert" className="mt-6 space-y-2">
           {r.pausedReason && (
             <div className="flex items-center gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--brass-2)_22%,transparent)] px-4 py-3 text-sm">
-              <PauseCircle size={16} /> Sending to guests is paused: {r.pausedReason}. Nothing is dropped; it resumes automatically.
+              <PauseCircle size={16} /> Sending to guests is paused: {r.pausedReason}. Nothing is
+              dropped; it resumes automatically.
             </div>
           )}
           {r.operatorAlert && (
@@ -200,12 +288,22 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
         <div className="glass grid place-items-center rounded-3xl p-6">
           <CountdownRing start={r.t0} end={r.closeAt} now={data.now} />
           <p className="mt-3 text-center text-xs text-ink-faint">
-            {closed ? `Report sent ${r.closedAt ? formatISTShort(new Date(r.closedAt)) : ""}` : data.nextReminder ? `Next reminder ${formatISTTime(new Date(data.nextReminder))}` : "No reminders pending"}
+            {closed
+              ? `Report sent ${r.closedAt ? formatISTShort(new Date(r.closedAt)) : ""}`
+              : data.nextReminder
+                ? `Next reminder ${formatISTTime(new Date(data.nextReminder))}`
+                : "No reminders pending"}
           </p>
         </div>
         <div className="glass grid place-items-center rounded-3xl p-6">
-          <Gauge value={data.headcount} max={r.capacity} label={closed ? "Final headcount" : "Seats spoken for"} />
-          <p className="mt-3 text-xs text-ink-faint">{closed ? `${r.freeSeats ?? 0} seats free` : `${data.seatsWanted} requested`}</p>
+          <Gauge
+            value={data.headcount}
+            max={r.capacity}
+            label={closed ? "Final headcount" : "Seats spoken for"}
+          />
+          <p className="mt-3 text-xs text-ink-faint">
+            {closed ? `${r.freeSeats ?? 0} seats free` : `${data.seatsWanted} requested`}
+          </p>
         </div>
         <div className="glass grid grid-cols-2 gap-4 rounded-3xl p-6 sm:grid-cols-3">
           {[
@@ -224,7 +322,8 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
             </div>
           ))}
           <div className="col-span-full text-xs text-ink-faint">
-            {data.emailsSent} emails sent · reply rate {data.counts.total ? Math.round((data.counts.replied / data.counts.total) * 100) : 0}%
+            {data.emailsSent} emails sent · reply rate{" "}
+            {data.counts.total ? Math.round((data.counts.replied / data.counts.total) * 100) : 0}%
           </div>
         </div>
       </section>
@@ -251,8 +350,20 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
             <h2 className="font-display text-2xl">Guests</h2>
             <div role="tablist" aria-label="Filter guests" className="flex flex-wrap gap-1">
               {FILTERS.map((f) => (
-                <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={`relative rounded-full px-3 py-1 text-xs transition ${filter === f ? "text-[var(--base)]" : "text-ink-soft hover:text-ink"}`}>
-                  {filter === f && <motion.span layoutId="guest-filter" className="absolute inset-0 -z-10 rounded-full bg-ink" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
+                <button
+                  key={f}
+                  role="tab"
+                  aria-selected={filter === f}
+                  onClick={() => setFilter(f)}
+                  className={`relative rounded-full px-3 py-1 text-xs transition ${filter === f ? "text-[var(--base)]" : "text-ink-soft hover:text-ink"}`}
+                >
+                  {filter === f && (
+                    <motion.span
+                      layoutId="guest-filter"
+                      className="absolute inset-0 -z-10 rounded-full bg-ink"
+                      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                    />
+                  )}
                   {f}
                 </button>
               ))}
@@ -262,7 +373,14 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
             <ul className="divide-y divide-[var(--hairline)]">
               <AnimatePresence initial={false}>
                 {guests.map((g) => (
-                  <motion.li key={g.guestId} layout={!reduce} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-[64px_1fr_auto] items-center gap-3 py-3">
+                  <motion.li
+                    key={g.guestId}
+                    layout={!reduce}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="grid grid-cols-[64px_1fr_auto] items-center gap-3 py-3"
+                  >
                     <span className="tnum text-sm text-ink-faint">{g.guestId}</span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-2">
@@ -271,11 +389,15 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
                       </span>
                       <span className="block truncate text-xs text-ink-faint">
                         {g.email}
-                        {g.display === "ATTENDING" || g.finalStatus === "ATTENDING" ? ` · party of ${r.finalized ? g.seated : 1 + (g.plusOnes ?? 0)}` : ""}
+                        {g.display === "ATTENDING" || g.finalStatus === "ATTENDING"
+                          ? ` · party of ${r.finalized ? g.seated : 1 + (g.plusOnes ?? 0)}`
+                          : ""}
                         {g.waitlistedPlusOnes ? ` · ${g.waitlistedPlusOnes} waitlisted` : ""}
                         {g.suppressed ? " · opted out of email" : ""}
                         {g.bounced ? " · address bounced" : ""}
-                        {g.remindersSent ? ` · ${g.remindersSent} reminder${g.remindersSent > 1 ? "s" : ""}` : ""}
+                        {g.remindersSent
+                          ? ` · ${g.remindersSent} reminder${g.remindersSent > 1 ? "s" : ""}`
+                          : ""}
                         {g.clarificationSent ? " · asked once" : ""}
                       </span>
                     </span>
@@ -287,7 +409,9 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
               </AnimatePresence>
             </ul>
           </LayoutGroup>
-          {!guests.length && <p className="py-6 text-center text-sm text-ink-faint">No guests in this view.</p>}
+          {!guests.length && (
+            <p className="py-6 text-center text-sm text-ink-faint">No guests in this view.</p>
+          )}
         </div>
         <div className="space-y-5">
           <div className="panel rounded-3xl p-6">
@@ -301,14 +425,19 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
             {data.escalations.length ? (
               <ul className="space-y-3">
                 {data.escalations.map((e, i) => (
-                  <li key={i} className="rounded-2xl border border-[color-mix(in_srgb,var(--brass-1)_45%,transparent)] p-4 text-sm">
+                  <li
+                    key={i}
+                    className="rounded-2xl border border-[color-mix(in_srgb,var(--brass-1)_45%,transparent)] p-4 text-sm"
+                  >
                     <div className="font-medium">{e.subject}</div>
                     <p className="mt-1 whitespace-pre-wrap text-ink-soft">{e.body}</p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-ink-faint">{closed ? "Every VIP replied." : "Silent VIPs are escalated to you at close."}</p>
+              <p className="text-sm text-ink-faint">
+                {closed ? "Every VIP replied." : "Silent VIPs are escalated to you at close."}
+              </p>
             )}
           </div>
           <div className="panel rounded-3xl p-6">
@@ -320,8 +449,12 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
                 {data.notices.map((n) => (
                   <li key={n.id} className="rounded-2xl bg-[var(--hairline)] p-4 text-sm">
                     <div className="flex justify-between gap-2">
-                      <span className="font-medium">{n.topic.charAt(0).toUpperCase() + n.topic.slice(1)}</span>
-                      <span className="tnum shrink-0 text-xs text-ink-faint">{n.sentAt ? `sent ${formatISTTime(new Date(n.sentAt))}` : "queued"}</span>
+                      <span className="font-medium">
+                        {n.topic.charAt(0).toUpperCase() + n.topic.slice(1)}
+                      </span>
+                      <span className="tnum shrink-0 text-xs text-ink-faint">
+                        {n.sentAt ? `sent ${formatISTTime(new Date(n.sentAt))}` : "queued"}
+                      </span>
                     </div>
                     <p className="mt-1 whitespace-pre-wrap text-ink-soft">{n.body}</p>
                   </li>

@@ -69,7 +69,12 @@ export class SimulationTransport implements MailTransport {
     /* recorded by the guard in the outbound table */
   }
   async fetchInbound(db: Db): Promise<IncomingMail[]> {
-    const rows = await db.select().from(simMailbox).where(isNull(simMailbox.fetchedAt)).orderBy(asc(simMailbox.receivedAt), asc(simMailbox.id)).limit(500);
+    const rows = await db
+      .select()
+      .from(simMailbox)
+      .where(isNull(simMailbox.fetchedAt))
+      .orderBy(asc(simMailbox.receivedAt), asc(simMailbox.id))
+      .limit(500);
     const out: IncomingMail[] = rows.map((r) => ({
       messageId: r.messageId,
       from: r.fromAddr,
@@ -83,13 +88,20 @@ export class SimulationTransport implements MailTransport {
       calendar: r.headers["x-sim-calendar"],
     }));
     for (const r of rows) {
-      await db.update(simMailbox).set({ fetchedAt: r.receivedAt }).where(and(eq(simMailbox.id, r.id), isNull(simMailbox.fetchedAt)));
+      await db
+        .update(simMailbox)
+        .set({ fetchedAt: r.receivedAt })
+        .where(and(eq(simMailbox.id, r.id), isNull(simMailbox.fetchedAt)));
     }
     return out;
   }
 }
 
-type FailRule = { match: (m: OutgoingMail) => boolean; kind: "transient" | "permanent"; times: number };
+type FailRule = {
+  match: (m: OutgoingMail) => boolean;
+  kind: "transient" | "permanent";
+  times: number;
+};
 
 /** In-memory transport for unit tests: records every message, can inject failures. */
 export class FakeTransport implements MailTransport {
@@ -111,7 +123,9 @@ export class FakeTransport implements MailTransport {
     const rule = this.rules.find((r) => r.times > 0 && r.match(mail));
     if (rule) {
       rule.times--;
-      throw rule.kind === "transient" ? new TransientSendError("421 try again later") : new PermanentSendError("550 no such user");
+      throw rule.kind === "transient"
+        ? new TransientSendError("421 try again later")
+        : new PermanentSendError("550 no such user");
     }
     this.sent.push(mail);
   }

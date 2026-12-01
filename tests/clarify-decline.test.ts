@@ -7,7 +7,11 @@ import { reminderEmail } from "@/lib/mail/templates";
 let s: Scenario;
 afterEach(async () => s?.close());
 
-async function basic(n = 3, vip: (i: number) => boolean = () => false, over: Parameters<typeof defaultEvent>[0] = {}) {
+async function basic(
+  n = 3,
+  vip: (i: number) => boolean = () => false,
+  over: Parameters<typeof defaultEvent>[0] = {},
+) {
   s = await Scenario.create();
   const r = await s.uploadSpec({ guests: guestsN(n, { vip }), events: [defaultEvent(over)] });
   expect(r.ok).toBe(true);
@@ -52,7 +56,9 @@ describe("Clarification (TC-C)", () => {
     await s.runUntil(91);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0", "CLARIFY@5"]);
     expect(await s.report()).toContain("G001 | DECLINED | 0");
-    const n = (await s.noticeEmails()).filter((o) => o.subject === "[EV-T] Notice: guests still unclear after follow-up");
+    const n = (await s.noticeEmails()).filter(
+      (o) => o.subject === "[EV-T] Notice: guests still unclear after follow-up",
+    );
     expect(n).toHaveLength(1);
     expect(n[0].body).toContain('G001 Guest 1 (not VIP): "still not sure"');
     await s.assertFamilyA();
@@ -64,7 +70,12 @@ describe("Clarification (TC-C)", () => {
     await s.runUntil(91);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0", "CLARIFY@5"]);
     expect(await s.report()).toContain("G001 | DECLINED | 0");
-    expect((await s.noticeEmails()).some((o) => o.subject.endsWith("guests still unclear after follow-up") && o.body.includes('"maybe"'))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some(
+        (o) =>
+          o.subject.endsWith("guests still unclear after follow-up") && o.body.includes('"maybe"'),
+      ),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -143,7 +154,11 @@ describe("Clarification (TC-C)", () => {
     await s.runUntil(91);
     expect(await s.report()).toContain("G001 | DECLINED | 0");
     expect(await s.report()).toContain("G002 | ATTENDING | 1");
-    expect((await s.noticeEmails()).some((n) => n.subject.endsWith("replies we could not read") && n.body.includes("G001"))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some(
+        (n) => n.subject.endsWith("replies we could not read") && n.body.includes("G001"),
+      ),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -153,7 +168,9 @@ describe("Clarification (TC-C)", () => {
     await s.reply(20, "G002", "still checking with my team", unc());
     await s.reply(6, "G005", "let me check", unc());
     await s.runUntil(91);
-    const n = (await s.noticeEmails()).filter((o) => o.subject === "[EV-T] Notice: guests still unclear after follow-up");
+    const n = (await s.noticeEmails()).filter(
+      (o) => o.subject === "[EV-T] Notice: guests still unclear after follow-up",
+    );
     expect(n).toHaveLength(1);
     expect(n[0].body).toContain('G002 Guest 2 (not VIP): "still checking with my team"');
     expect(n[0].body).toContain('G005 Guest 5 (VIP): "let me check"');
@@ -175,7 +192,9 @@ describe("Clarification (TC-C)", () => {
     await s.reply(5, "G001", "What's the dress code?", nar("What's the dress code?"));
     await s.runUntil(91);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0", "CLARIFY@5"]);
-    expect((await s.noticeEmails()).some((n) => n.body.includes("What's the dress code?"))).toBe(true);
+    expect((await s.noticeEmails()).some((n) => n.body.includes("What's the dress code?"))).toBe(
+      true,
+    );
     await s.assertFamilyA();
   });
 });
@@ -196,7 +215,12 @@ describe("Declines and opt-outs (TC-D)", () => {
     await s.runUntil(91);
     expect(await s.guestLog("G001")).toEqual(["INVITE@0"]);
     expect(await s.report()).toContain("G001 | DECLINED | 0");
-    expect((await s.noticeEmails()).some((n) => n.subject.endsWith("declined guest wants to come") && n.body.includes("I can come now"))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some(
+        (n) =>
+          n.subject.endsWith("declined guest wants to come") && n.body.includes("I can come now"),
+      ),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -226,7 +250,11 @@ describe("Declines and opt-outs (TC-D)", () => {
     await s.runUntil(91);
     expect(await s.report()).toContain("G001 | WAITLISTED | 0");
     expect(await s.guestLog("G001")).toEqual(["INVITE@0"]);
-    expect((await s.noticeEmails()).some((n) => n.subject.endsWith("opted-out guests to tell personally") && n.body.includes("G001"))).toBe(true);
+    expect(
+      (await s.noticeEmails()).some(
+        (n) => n.subject.endsWith("opted-out guests to tell personally") && n.body.includes("G001"),
+      ),
+    ).toBe(true);
     await s.assertFamilyA();
   });
 
@@ -256,13 +284,20 @@ describe("Declines and opt-outs (TC-D)", () => {
     await s.reply(5, "G001", "no", dec());
     await s.runUntil(6);
     const run = await s.event();
-    const out = await send(s.ctx, { kind: "event", run }, {
-      to: "g001@x.test",
-      recipient: { kind: "guest", guestId: "G001" },
-      type: "REMINDER",
-      seq: 1,
-      ...reminderEmail({ eventId: run.eventId, eventName: run.eventName, closeAt: run.closeAt! }, "Guest 1"),
-    });
+    const out = await send(
+      s.ctx,
+      { kind: "event", run },
+      {
+        to: "g001@x.test",
+        recipient: { kind: "guest", guestId: "G001" },
+        type: "REMINDER",
+        seq: 1,
+        ...reminderEmail(
+          { eventId: run.eventId, eventName: run.eventName, closeAt: run.closeAt! },
+          "Guest 1",
+        ),
+      },
+    );
     expect(out).toBe("suppressed");
     expect(await s.guestLog("G001")).toEqual(["INVITE@0"]);
   });

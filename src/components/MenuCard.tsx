@@ -3,7 +3,19 @@ import { Check, Copy, Download, Printer } from "lucide-react";
 import { useState } from "react";
 
 /** The exact plain-text final report, on an elegant menu card (copy, .txt, .csv, print). */
-export function MenuCard({ eventId, eventName, report, runId, closedAt }: { eventId: string; eventName: string; report: string; runId: string; closedAt: string | null }) {
+export function MenuCard({
+  eventId,
+  eventName,
+  report,
+  runId,
+  closedAt,
+}: {
+  eventId: string;
+  eventName: string;
+  report: string;
+  runId: string;
+  closedAt: string | null;
+}) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -26,23 +38,40 @@ export function MenuCard({ eventId, eventName, report, runId, closedAt }: { even
           </div>
         </div>
         <div className="brass-line my-8" />
-        <pre aria-label="Final report text" className="tnum overflow-x-auto whitespace-pre font-mono text-[13.5px] leading-7">
+        <pre
+          aria-label="Final report text"
+          className="tnum overflow-x-auto whitespace-pre font-mono text-[13.5px] leading-7"
+        >
           {report}
         </pre>
         <div className="brass-line my-8" />
-        <p className="text-center text-xs text-ink-faint">Sent once, as plain text, to the host only.</p>
+        <p className="text-center text-xs text-ink-faint">
+          Sent once, as plain text, to the host only.
+        </p>
       </article>
       <div className="no-print mt-6 flex flex-wrap justify-center gap-2">
-        <button onClick={copy} className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]">
+        <button
+          onClick={copy}
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]"
+        >
           {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}
         </button>
-        <a href={`/api/events/${runId}/report?format=txt`} className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]">
+        <a
+          href={`/api/events/${runId}/report?format=txt`}
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]"
+        >
           <Download size={15} /> .txt
         </a>
-        <a href={`/api/events/${runId}/report?format=csv`} className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]">
+        <a
+          href={`/api/events/${runId}/report?format=csv`}
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]"
+        >
           <Download size={15} /> .csv
         </a>
-        <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]">
+        <button
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-4 py-2 text-sm hover:bg-[var(--hairline)]"
+        >
           <Printer size={15} /> Print
         </button>
       </div>

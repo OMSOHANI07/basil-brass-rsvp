@@ -8,7 +8,13 @@ import path from "node:path";
 
 export const TEMPLATE_PATH = path.join(process.cwd(), "docs", "BasilBrass_Input_Template.xlsx");
 
-export type Cell = string | number | boolean | null | { formula: string; result?: number | string } | { error: string };
+export type Cell =
+  | string
+  | number
+  | boolean
+  | null
+  | { formula: string; result?: number | string }
+  | { error: string };
 
 export type WorkbookSpec = {
   guestSheetName?: string | null; // null = remove sheet
@@ -21,7 +27,14 @@ export type WorkbookSpec = {
 };
 
 export const GUEST_HEADERS = ["guest_id", "name", "email", "vip"];
-export const EVENT_HEADERS = ["event_id", "event_name", "venue_capacity", "host_email", "reminder_gap_minutes", "rsvp_window_minutes"];
+export const EVENT_HEADERS = [
+  "event_id",
+  "event_name",
+  "venue_capacity",
+  "host_email",
+  "reminder_gap_minutes",
+  "rsvp_window_minutes",
+];
 
 function setRow(ws: ExcelJS.Worksheet, r: number, values: Cell[], styleFrom?: ExcelJS.Row) {
   const row = ws.getRow(r);
@@ -41,10 +54,16 @@ export async function buildWorkbook(spec: WorkbookSpec): Promise<Buffer> {
   const gDataStyle = gws.getRow(2);
   const eDataStyle = ews.getRow(2);
 
-  const fill = (ws: ExcelJS.Worksheet, headers: string[], rows: Cell[][], dataStyle: ExcelJS.Row) => {
+  const fill = (
+    ws: ExcelJS.Worksheet,
+    headers: string[],
+    rows: Cell[][],
+    dataStyle: ExcelJS.Row,
+  ) => {
     const headerRow = ws.getRow(1);
     const hStyle = { ...headerRow.getCell(1).style };
-    for (let c = 1; c <= Math.max(headers.length, ws.columnCount); c++) headerRow.getCell(c).value = null;
+    for (let c = 1; c <= Math.max(headers.length, ws.columnCount); c++)
+      headerRow.getCell(c).value = null;
     headers.forEach((h, i) => {
       headerRow.getCell(i + 1).value = h;
       headerRow.getCell(i + 1).style = hStyle;
@@ -66,16 +85,34 @@ export async function buildWorkbook(spec: WorkbookSpec): Promise<Buffer> {
   return Buffer.from(await wb.xlsx.writeBuffer());
 }
 
-export function guestsN(n: number, opts: { vip?: (i: number) => boolean; domain?: string } = {}): Cell[][] {
+export function guestsN(
+  n: number,
+  opts: { vip?: (i: number) => boolean; domain?: string } = {},
+): Cell[][] {
   return Array.from({ length: n }, (_, i) => {
     const id = `G${String(i + 1).padStart(3, "0")}`;
-    return [id, `Guest ${i + 1}`, `${id.toLowerCase()}@${opts.domain ?? "x.test"}`, opts.vip?.(i) ? "Yes" : "No"];
+    return [
+      id,
+      `Guest ${i + 1}`,
+      `${id.toLowerCase()}@${opts.domain ?? "x.test"}`,
+      opts.vip?.(i) ? "Yes" : "No",
+    ];
   });
 }
 
 /** Spec 5 default fixture: EV-T "Test Dinner", cap 10, gap 20, window 90, host host@bb.test. */
-export function defaultEvent(over: Partial<Record<"id" | "name" | "cap" | "host" | "gap" | "window", Cell>> = {}): Cell[] {
-  const d = { id: "EV-T", name: "Test Dinner", cap: 10, host: "host@bb.test", gap: 20, window: 90, ...over };
+export function defaultEvent(
+  over: Partial<Record<"id" | "name" | "cap" | "host" | "gap" | "window", Cell>> = {},
+): Cell[] {
+  const d = {
+    id: "EV-T",
+    name: "Test Dinner",
+    cap: 10,
+    host: "host@bb.test",
+    gap: 20,
+    window: 90,
+    ...over,
+  };
   return [d.id, d.name, d.cap, d.host, d.gap, d.window];
 }
 

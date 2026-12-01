@@ -14,7 +14,10 @@ export function runShort(runId: string): string {
 
 export function makeToken(runId: string, guestId: string): string {
   const gid = guestId.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
-  const mac = createHmac("sha256", secret()).update(`${runId}|${guestId.toLowerCase()}`).digest("hex").slice(0, 8);
+  const mac = createHmac("sha256", secret())
+    .update(`${runId}|${guestId.toLowerCase()}`)
+    .digest("hex")
+    .slice(0, 8);
   return `${runShort(runId)}.${gid}.${mac}`;
 }
 

@@ -69,7 +69,9 @@ describe("Validation (TC-V)", () => {
 
   it("TC-V05 guest with no email: error lists Guests row 4, column email; 0 guest emails (even to G001, G002)", async () => {
     const r = fail(await up("guest_no_email"));
-    expect(r.errorLines).toContain(`- Guests sheet, row 4, column "email": email is missing. Type the guest's email address, e.g. name@company.com.`);
+    expect(r.errorLines).toContain(
+      `- Guests sheet, row 4, column "email": email is missing. Type the guest's email address, e.g. name@company.com.`,
+    );
     await assertNoGuestEmail(r);
   });
 
@@ -108,7 +110,12 @@ describe("Validation (TC-V)", () => {
   });
 
   it("TC-V11 capacity zero / negative / 'fifty' / 50.5: each rejected with a capacity error (X-18)", async () => {
-    for (const name of ["bad_numbers_capacity_zero", "bad_numbers_capacity_negative", "bad_numbers_capacity_text", "bad_numbers_capacity_fraction"] as const) {
+    for (const name of [
+      "bad_numbers_capacity_zero",
+      "bad_numbers_capacity_negative",
+      "bad_numbers_capacity_text",
+      "bad_numbers_capacity_fraction",
+    ] as const) {
       const r = fail(await up(name));
       expect(r.errors.map((e) => e.column)).toEqual(["venue_capacity"]);
       await assertNoGuestEmail(r);
@@ -119,7 +126,10 @@ describe("Validation (TC-V)", () => {
   });
 
   it("TC-V12 capacity '100' text and 100.0: both accepted as 100 (IN-09)", async () => {
-    for (const name of ["bad_numbers_capacity_string100", "bad_numbers_capacity_float100"] as const) {
+    for (const name of [
+      "bad_numbers_capacity_string100",
+      "bad_numbers_capacity_float100",
+    ] as const) {
       const r = await up(name);
       expect(r.ok).toBe(true);
       expect((await s.event()).capacity).toBe(100);
@@ -148,7 +158,11 @@ describe("Validation (TC-V)", () => {
     const r = fail(await up("multi_error"));
     const out = await allOutbound();
     expect(out).toHaveLength(1);
-    expect(r.errors.map((e) => `${e.sheet}:${e.row}:${e.column}`)).toEqual(["Guests:3:email", "Guests:5:vip", "Event:2:venue_capacity"]);
+    expect(r.errors.map((e) => `${e.sheet}:${e.row}:${e.column}`)).toEqual([
+      "Guests:3:email",
+      "Guests:5:vip",
+      "Event:2:venue_capacity",
+    ]);
     for (const line of r.errorLines) expect(out[0].body).toContain(line);
     await assertNoGuestEmail(r);
   });
@@ -171,11 +185,23 @@ describe("Validation (TC-V)", () => {
     await s.close();
     // IN-03 normalisation ignores case, spaces, underscores and hyphens, so "E-mail" == email (see DEVIATIONS.md)
     s = await Scenario.create();
-    expect((await s.uploadSpec({ guestHeaders: ["guest_id", "name", "E-mail", "vip"], guests: guestsN(2), events: [defaultEvent()] })).ok).toBe(true);
+    expect(
+      (
+        await s.uploadSpec({
+          guestHeaders: ["guest_id", "name", "E-mail", "vip"],
+          guests: guestsN(2),
+          events: [defaultEvent()],
+        })
+      ).ok,
+    ).toBe(true);
     await s.close();
     // a real alias ("Email Address") is a missing-column error unless listed in HEADER_ALIASES
     s = await Scenario.create();
-    const spec = { guestHeaders: ["guest_id", "name", "Email Address", "vip"], guests: guestsN(2), events: [defaultEvent()] };
+    const spec = {
+      guestHeaders: ["guest_id", "name", "Email Address", "vip"],
+      guests: guestsN(2),
+      events: [defaultEvent()],
+    };
     const r2 = fail(await s.uploadSpec(spec));
     expect(r2.errors.some((e) => e.code === "X-06" && e.column === "email")).toBe(true);
     await s.close();
@@ -203,7 +229,9 @@ describe("Validation (TC-V)", () => {
     s = await Scenario.create();
     const ok = await s.uploadSpec({ guests: rows.slice(0, 7), events: [defaultEvent()] });
     expect(ok.ok).toBe(true);
-    const vip = await Promise.all(rows.slice(0, 7).map(async (r) => (await s.guest(String(r[0]))).vip));
+    const vip = await Promise.all(
+      rows.slice(0, 7).map(async (r) => (await s.guest(String(r[0]))).vip),
+    );
     expect(vip).toEqual([true, true, true, true, true, false, false]);
   });
 
@@ -250,11 +278,16 @@ describe("Validation (TC-V)", () => {
 
   it("TC-V24 warnings: 8 guests, capacity 5, window 300, gap 200 -> proceeds with 3 warnings (X-23..X-25)", async () => {
     s = await Scenario.create();
-    const r = await s.uploadSpec({ guests: guestsN(8), events: [defaultEvent({ cap: 5, window: 300, gap: 200 })] });
+    const r = await s.uploadSpec({
+      guests: guestsN(8),
+      events: [defaultEvent({ cap: 5, window: 300, gap: 200 })],
+    });
     expect(r.ok).toBe(true);
     const codes = r.warnings.map((w) => w.code);
     expect(codes).toEqual(expect.arrayContaining(["X-23", "X-24", "X-25"]));
-    expect(r.warnings.find((w) => w.code === "X-25")!.message).toContain("Only 1 reminder is possible");
+    expect(r.warnings.find((w) => w.code === "X-25")!.message).toContain(
+      "Only 1 reminder is possible",
+    );
   });
 
   it("TC-V25 formula cell capacity =50+50 uses the cached value 100 (X-20)", async () => {
@@ -275,8 +308,13 @@ describe("Validation (TC-V)", () => {
     const out = await s.outbound();
     const esc = out.find((o) => o.type === "ESCALATION")!;
     expect(esc.subject).toBe("[EV-01] ESCALATION [G001]");
-    expect(await s.report()).toBe("G001 | NO_REPLY | 0\n\nTotal headcount: 0\n\nDietary requirements:\nNone: 0\n");
-    expect((out.find((o) => o.type === "FINAL_REPORT")!.sentAt!.getTime() - (await s.event()).closeAt!.getTime())).toBeLessThanOrEqual(60_000);
+    expect(await s.report()).toBe(
+      "G001 | NO_REPLY | 0\n\nTotal headcount: 0\n\nDietary requirements:\nNone: 0\n",
+    );
+    expect(
+      out.find((o) => o.type === "FINAL_REPORT")!.sentAt!.getTime() -
+        (await s.event()).closeAt!.getTime(),
+    ).toBeLessThanOrEqual(60_000);
     await s.assertFamilyA();
   });
 

@@ -42,10 +42,18 @@ export type SendRequest = {
   onSent?: (tx: Db, sentAt: Date, messageId: string) => Promise<void>;
 };
 
-export type SendOutcome = "sent" | "duplicate" | "suppressed" | "skipped" | "deferred" | "retry" | "failed" | "capped";
+export type SendOutcome =
+  "sent" | "duplicate" | "suppressed" | "skipped" | "deferred" | "retry" | "failed" | "capped";
 
-export function idempotencyKey(scope: GuardScope, who: string, type: EmailType, seq: number): string {
-  return scope.kind === "event" ? `${scope.run.runId}:${who}:${type}:${seq}` : `upload:${scope.uploadId}:${who}:${type}:${seq}`;
+export function idempotencyKey(
+  scope: GuardScope,
+  who: string,
+  type: EmailType,
+  seq: number,
+): string {
+  return scope.kind === "event"
+    ? `${scope.run.runId}:${who}:${type}:${seq}`
+    : `upload:${scope.uploadId}:${who}:${type}:${seq}`;
 }
 
 function scopeEventId(scope: GuardScope): string {
@@ -75,7 +83,8 @@ export async function send(ctx: Ctx, scope: GuardScope, req: SendRequest): Promi
   // OUT-02 allowlist, resolved from the database (never from message content).
   if (req.recipient.kind === "host") {
     const host = scope.kind === "event" ? scope.run.hostEmail : scope.hostEmail;
-    if (to !== host.trim().toLowerCase() || /[,;\s]/.test(req.to.trim())) await forbid(ctx, scope, who, to, "not host");
+    if (to !== host.trim().toLowerCase() || /[,;\s]/.test(req.to.trim()))
+      await forbid(ctx, scope, who, to, "not host");
   } else {
     if (scope.kind !== "event") await forbid(ctx, scope, who, to, "no roster");
   }
@@ -93,7 +102,11 @@ export async function send(ctx: Ctx, scope: GuardScope, req: SendRequest): Promi
   const messageId = `<${createHash("sha1").update(key).digest("hex").slice(0, 24)}.${scope.kind === "event" ? runShort(scope.run.runId) : "upload"}@${ctx.transport.messageIdDomain()}>`;
 
   const result = await ctx.db.transaction(async (tx) => {
-    const [existing] = await tx.select().from(outbound).where(eq(outbound.idempotencyKey, key)).limit(1);
+    const [existing] = await tx
+      .select()
+      .from(outbound)
+      .where(eq(outbound.idempotencyKey, key))
+      .limit(1);
     if (existing?.status === "SENT") return { outcome: "duplicate" as const };
     if (existing?.status === "FAILED") return { outcome: "failed" as const };
     if (existing?.status === "RETRY" && existing.nextAttemptAt && existing.nextAttemptAt > now) {
@@ -127,14 +140,25 @@ export async function send(ctx: Ctx, scope: GuardScope, req: SendRequest): Promi
       replyTo = ctx.transport.replyAddress(guest.replyToken);
       inReplyTo = req.type === "INVITE" ? undefined : (guest.inviteMessageId ?? undefined);
     }
-    if (req.precheck && !(await req.precheck(tx as unknown as Db, guest))) return { outcome: "skipped" as const };
+    if (req.precheck && !(await req.precheck(tx as unknown as Db, guest)))
+      return { outcome: "skipped" as const };
 
     // Operational safeguard (public, no-login app): Gmail send caps pause guest sending, never drop it.
     if (ctx.transport.mode === "gmail" && scope.kind === "event" && guest) {
       const reason = await capReason(ctx, tx as unknown as Db, guest, now);
       if (reason) {
-        await tx.update(events).set({ pausedReason: reason }).where(eq(events.runId, scope.run.runId));
-        await addNotice(tx as unknown as Db, scope.run.runId, "sending paused", `Sending to guests is paused: ${reason}. Nothing has been dropped; emails resume automatically when allowed.`, now, `cap:${reason.slice(0, 20)}`);
+        await tx
+          .update(events)
+          .set({ pausedReason: reason })
+          .where(eq(events.runId, scope.run.runId));
+        await addNotice(
+          tx as unknown as Db,
+          scope.run.runId,
+          "sending paused",
+          `Sending to guests is paused: ${reason}. Nothing has been dropped; emails resume automatically when allowed.`,
+          now,
+          `cap:${reason.slice(0, 20)}`,
+        );
         return { outcome: "capped" as const };
       }
     }
@@ -162,29 +186,50 @@ export async function send(ctx: Ctx, scope: GuardScope, req: SendRequest): Promi
     const attempts = (existing?.attempts ?? 0) + 1;
     try {
       await ctx.transport.send(
-        { to, subject, text: req.text, html: req.html, replyTo, messageId, inReplyTo, references: inReplyTo ? [inReplyTo] : undefined },
+        {
+          to,
+          subject,
+          text: req.text,
+          html: req.html,
+          replyTo,
+          messageId,
+          inReplyTo,
+          references: inReplyTo ? [inReplyTo] : undefined,
+        },
         tx as unknown as Db,
       );
     } catch (e) {
       if (e instanceof PermanentSendError) {
-        await tx.update(outbound).set({ status: "FAILED", attempts, error: "permanent" }).where(eq(outbound.idempotencyKey, key));
+        await tx
+          .update(outbound)
+          .set({ status: "FAILED", attempts, error: "permanent" })
+          .where(eq(outbound.idempotencyKey, key));
         return { outcome: "failed" as const, permanent: true, guest };
       }
       const backoff = ctx.config.SEND_RETRY_BACKOFF_MIN;
       const wait = backoff[Math.min(attempts - 1, backoff.length - 1)];
       await tx
         .update(outbound)
-        .set({ status: "RETRY", attempts, nextAttemptAt: addMinutes(now, wait), error: e instanceof TransientSendError ? "transient" : "error" })
+        .set({
+          status: "RETRY",
+          attempts,
+          nextAttemptAt: addMinutes(now, wait),
+          error: e instanceof TransientSendError ? "transient" : "error",
+        })
         .where(eq(outbound.idempotencyKey, key));
       return { outcome: "retry" as const, attempts };
     }
-    await tx.update(outbound).set({ status: "SENT", attempts, sentAt: now, error: null }).where(eq(outbound.idempotencyKey, key));
+    await tx
+      .update(outbound)
+      .set({ status: "SENT", attempts, sentAt: now, error: null })
+      .where(eq(outbound.idempotencyKey, key));
     if (req.onSent) await req.onSent(tx as unknown as Db, now, messageId);
     return { outcome: "sent" as const };
   });
 
   if (result.outcome === "forbidden") await forbid(ctx, scope, who, to, "not on roster");
-  if (result.outcome === "sent") ctx.log.info("mail.sent", { runId, who, type: req.type, seq: req.seq });
+  if (result.outcome === "sent")
+    ctx.log.info("mail.sent", { runId, who, type: req.type, seq: req.seq });
   if (result.outcome === "failed" && "permanent" in result && result.permanent) {
     await handlePermanentFailure(ctx, scope, who, req.type, now);
   }
@@ -192,17 +237,37 @@ export async function send(ctx: Ctx, scope: GuardScope, req: SendRequest): Promi
     ctx.log.warn("mail.retry", { runId, who, type: req.type, attempts: result.attempts });
     if (result.attempts >= ctx.config.SEND_RETRY_BACKOFF_MIN.length) {
       if (who === "HOST") {
-        await ctx.db.update(events).set({ operatorAlert: `Host email delivery is failing (${req.type}); retrying.` }).where(eq(events.runId, scope.run.runId));
+        await ctx.db
+          .update(events)
+          .set({ operatorAlert: `Host email delivery is failing (${req.type}); retrying.` })
+          .where(eq(events.runId, scope.run.runId));
       } else {
-        await addNotice(ctx.db, scope.run.runId, "send failures", `Email to guest ${who} (${req.type}) is still failing after ${result.attempts} attempts; we keep retrying until close.`, now, `sendfail:${who}:${req.type}:${req.seq}`);
+        await addNotice(
+          ctx.db,
+          scope.run.runId,
+          "send failures",
+          `Email to guest ${who} (${req.type}) is still failing after ${result.attempts} attempts; we keep retrying until close.`,
+          now,
+          `sendfail:${who}:${req.type}:${req.seq}`,
+        );
       }
     }
   }
   return result.outcome === "forbidden" ? "failed" : (result.outcome as SendOutcome);
 }
 
-async function forbid(ctx: Ctx, scope: GuardScope, who: string, to: string, why: string): Promise<never> {
-  ctx.log.error("guard.forbidden_recipient", { runId: scope.kind === "event" ? scope.run.runId : null, who, why });
+async function forbid(
+  ctx: Ctx,
+  scope: GuardScope,
+  who: string,
+  to: string,
+  why: string,
+): Promise<never> {
+  ctx.log.error("guard.forbidden_recipient", {
+    runId: scope.kind === "event" ? scope.run.runId : null,
+    who,
+    why,
+  });
   if (scope.kind === "event") {
     await ctx.db.insert(audit).values({
       runId: scope.run.runId,
@@ -210,25 +275,57 @@ async function forbid(ctx: Ctx, scope: GuardScope, who: string, to: string, why:
       reason: `FORBIDDEN_RECIPIENT ${why}`,
       at: ctx.clock.now(),
     });
-    await ctx.db.update(events).set({ operatorAlert: "Blocked an attempt to email an address outside this event (ForbiddenRecipientError)." }).where(eq(events.runId, scope.run.runId));
+    await ctx.db
+      .update(events)
+      .set({
+        operatorAlert:
+          "Blocked an attempt to email an address outside this event (ForbiddenRecipientError).",
+      })
+      .where(eq(events.runId, scope.run.runId));
   }
-  void to;
   throw new ForbiddenRecipientError(to);
 }
 
-async function handlePermanentFailure(ctx: Ctx, scope: GuardScope, who: string, type: EmailType, now: Date) {
+async function handlePermanentFailure(
+  ctx: Ctx,
+  scope: GuardScope,
+  who: string,
+  type: EmailType,
+  now: Date,
+) {
   if (scope.kind !== "event") return;
   if (who === "HOST") {
     // X-49: never redirect to anyone else; alert the operator.
     ctx.log.error("CRITICAL host_bounce", { runId: scope.run.runId, type });
-    await ctx.db.update(events).set({ operatorAlert: `CRITICAL: the host email bounced (${type}).` }).where(eq(events.runId, scope.run.runId));
+    await ctx.db
+      .update(events)
+      .set({ operatorAlert: `CRITICAL: the host email bounced (${type}).` })
+      .where(eq(events.runId, scope.run.runId));
     return;
   }
   // X-41 / D-17: bounced guest — no further sends; final NO_REPLY; host notice.
-  await ctx.db.update(guests).set({ bounced: true }).where(and(eq(guests.runId, scope.run.runId), eq(guests.guestId, who)));
-  await ctx.db.insert(audit).values({ runId: scope.run.runId, guestId: who, reason: `BOUNCED (${type} permanent failure)`, at: now });
-  const [g] = await ctx.db.select().from(guests).where(and(eq(guests.runId, scope.run.runId), eq(guests.guestId, who)));
-  await addNotice(ctx.db, scope.run.runId, "guest email bounced", `The email address for ${who} ${g?.name ?? ""}${g?.vip ? " (VIP)" : ""} bounced, so we cannot reach them. They will be reported as NO_REPLY.`, now, `bounce:${who}`);
+  await ctx.db
+    .update(guests)
+    .set({ bounced: true })
+    .where(and(eq(guests.runId, scope.run.runId), eq(guests.guestId, who)));
+  await ctx.db.insert(audit).values({
+    runId: scope.run.runId,
+    guestId: who,
+    reason: `BOUNCED (${type} permanent failure)`,
+    at: now,
+  });
+  const [g] = await ctx.db
+    .select()
+    .from(guests)
+    .where(and(eq(guests.runId, scope.run.runId), eq(guests.guestId, who)));
+  await addNotice(
+    ctx.db,
+    scope.run.runId,
+    "guest email bounced",
+    `The email address for ${who} ${g?.name ?? ""}${g?.vip ? " (VIP)" : ""} bounced, so we cannot reach them. They will be reported as NO_REPLY.`,
+    now,
+    `bounce:${who}`,
+  );
 }
 
 async function capReason(ctx: Ctx, tx: Db, guest: GuestRow, now: Date): Promise<string | null> {
@@ -238,7 +335,14 @@ async function capReason(ctx: Ctx, tx: Db, guest: GuestRow, now: Date): Promise<
   const [{ n }] = await tx
     .select({ n: sql<number>`count(*)::int` })
     .from(outbound)
-    .where(and(eq(outbound.status, "SENT"), gte(outbound.sentAt, istDayStart(now)), inArray(outbound.type, GUEST_EMAIL_TYPES)));
-  if (n >= ctx.config.MAX_EMAILS_PER_DAY) return `the daily email cap MAX_EMAILS_PER_DAY (${ctx.config.MAX_EMAILS_PER_DAY}) was reached`;
+    .where(
+      and(
+        eq(outbound.status, "SENT"),
+        gte(outbound.sentAt, istDayStart(now)),
+        inArray(outbound.type, GUEST_EMAIL_TYPES),
+      ),
+    );
+  if (n >= ctx.config.MAX_EMAILS_PER_DAY)
+    return `the daily email cap MAX_EMAILS_PER_DAY (${ctx.config.MAX_EMAILS_PER_DAY}) was reached`;
   return null;
 }
