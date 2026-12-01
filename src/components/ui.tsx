@@ -41,7 +41,7 @@ export function MagneticButton({ children, href, onClick, disabled, variant = "p
   };
   const cls =
     variant === "primary"
-      ? "bg-ink text-base shadow-[0_10px_30px_-12px_rgba(28,27,25,0.55)] hover:shadow-[0_14px_40px_-14px_rgba(176,141,87,0.7)]"
+      ? "bg-ink text-[var(--base)] shadow-[0_10px_30px_-12px_rgba(28,27,25,0.55)] hover:shadow-[0_14px_40px_-14px_rgba(176,141,87,0.7)]"
       : "border border-[var(--hairline-strong)] text-ink hover:bg-[var(--hairline)]";
   const inner = (
     <motion.span style={{ x: sx, y: sy }} className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide transition-[box-shadow,background-color] duration-300 ${cls} ${disabled ? "pointer-events-none opacity-40" : ""} ${className}`} {...rest}>

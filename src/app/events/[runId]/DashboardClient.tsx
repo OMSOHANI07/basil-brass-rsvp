@@ -169,7 +169,7 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
         </div>
         <div className="flex gap-2">
           {r.finalized && (
-            <Link href={`/events/${runId}/report`} className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm text-base">
+            <Link href={`/events/${runId}/report`} className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm text-[var(--base)]">
               <FileText size={15} /> Final report
             </Link>
           )}
@@ -251,7 +251,7 @@ export function DashboardClient({ runId, initial }: { runId: string; initial: Da
             <h2 className="font-display text-2xl">Guests</h2>
             <div role="tablist" aria-label="Filter guests" className="flex flex-wrap gap-1">
               {FILTERS.map((f) => (
-                <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={`relative rounded-full px-3 py-1 text-xs transition ${filter === f ? "text-base" : "text-ink-soft hover:text-ink"}`}>
+                <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={`relative rounded-full px-3 py-1 text-xs transition ${filter === f ? "text-[var(--base)]" : "text-ink-soft hover:text-ink"}`}>
                   {filter === f && <motion.span layoutId="guest-filter" className="absolute inset-0 -z-10 rounded-full bg-ink" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
                   {f}
                 </button>

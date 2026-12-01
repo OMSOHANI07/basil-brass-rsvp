@@ -79,7 +79,7 @@ function Replay({ d }: { d: EventDetail }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-4">
-        <button onClick={() => (t >= end ? (setT(start), setPlaying(true)) : setPlaying(!playing))} className="grid size-11 place-items-center rounded-full bg-ink text-base" aria-label={playing ? "Pause replay" : "Play replay"}>
+        <button onClick={() => (t >= end ? (setT(start), setPlaying(true)) : setPlaying(!playing))} className="grid size-11 place-items-center rounded-full bg-ink text-[var(--base)]" aria-label={playing ? "Pause replay" : "Play replay"}>
           {playing ? <Pause size={18} /> : <Play size={18} />}
         </button>
         <div className="flex gap-1" role="group" aria-label="Replay speed">

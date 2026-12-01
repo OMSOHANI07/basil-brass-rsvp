@@ -71,7 +71,7 @@ function Console({ runId }: { runId: string }) {
                 {busy === `ff${m}` ? <Loader2 size={14} className="animate-spin" /> : <FastForward size={14} />} +{m} min
               </button>
             ))}
-            <button disabled={!!busy || closed} onClick={() => call("/api/sim/fast-forward", { runId, minutes: Math.max(0.5, (Date.parse(data.run.closeAt ?? data.now) - Date.parse(data.now)) / 60_000 + 0.5) }, "ffclose")} className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm text-base disabled:opacity-40">
+            <button disabled={!!busy || closed} onClick={() => call("/api/sim/fast-forward", { runId, minutes: Math.max(0.5, (Date.parse(data.run.closeAt ?? data.now) - Date.parse(data.now)) / 60_000 + 0.5) }, "ffclose")} className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm text-[var(--base)] disabled:opacity-40">
               {busy === "ffclose" ? <Loader2 size={14} className="animate-spin" /> : <FastForward size={14} />} To close
             </button>
           </div>
