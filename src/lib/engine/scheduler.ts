@@ -555,6 +555,13 @@ export async function runEvent(
   runId: string,
   owner = `w-${Math.random().toString(36).slice(2, 10)}`,
 ): Promise<{ sent: number; processed: number; closed: boolean }> {
+  // Safety lock first: a worker never even leases an event of the other mail mode.
+  const [peek] = await baseCtx.db
+    .select({ mailMode: events.mailMode })
+    .from(events)
+    .where(eq(events.runId, runId));
+  if (!peek || !handlesEvent(baseCtx, peek.mailMode))
+    return { sent: 0, processed: 0, closed: false };
   if (!(await acquireLease(baseCtx, runId, owner))) return { sent: 0, processed: 0, closed: false };
   try {
     const load = async () =>
