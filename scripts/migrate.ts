@@ -18,7 +18,9 @@ for (const f of [".env.local", ".env"]) {
 const prod = process.argv.includes("--prod");
 const url = prod
   ? process.env.PROD_DIRECT_DATABASE_URL
-  : process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
+  : process.argv.includes("--dev")
+    ? process.env.DEV_DATABASE_URL
+    : process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is not set");
 neonConfig.webSocketConstructor = ws;
 async function main() {

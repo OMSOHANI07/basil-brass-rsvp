@@ -23,6 +23,8 @@ import { postRules } from "@/lib/interpret/rules";
 import { fastForward } from "@/lib/engine/simulation";
 import { runSimulation } from "../sim/simulate";
 import type { Ctx } from "@/lib/context";
+import { DEFAULT_FLAGS } from "@/lib/config";
+import { GOLDEN_REPORT, goldenScenario } from "./golden.test";
 
 let s: Scenario;
 afterEach(async () => s?.close());
@@ -616,5 +618,70 @@ describe("Timing, data and features", () => {
     await fastForward(s.ctx, s.runId, 200);
     await fastForward(s.ctx, s.runId, 10);
     expect((await s.outbound()).filter((o) => o.type === "FINAL_REPORT")).toHaveLength(1);
+  });
+});
+
+describe("F-01 RSVP acknowledgement (switched on in production via FEATURES=F01_ACK)", () => {
+  const on = { flags: { ...DEFAULT_FLAGS, F01_ACK: true } };
+
+  it("F-01 every applied ATTENDING reply gets one thank-you with the party size; declines and opt-outs get none", async () => {
+    s = await Scenario.create(on);
+    await s.uploadSpec({ guests: guestsN(4), events: [defaultEvent()] });
+    await s.reply(2, "G001", "yes with my wife", att(1));
+    await s.reply(3, "G002", "no", dec());
+    await s.reply(4, "G003", "coming with 2, unsubscribe", att(2, [], { opt_out: true }));
+    await s.reply(5, "G004", "maybe", unc());
+    await s.reply(20, "G004", "yes, just me", att(0));
+    await s.runUntil(91);
+    expect(await s.guestLog("G001")).toEqual(["INVITE@0", "ACK@2"]);
+    expect(await s.guestLog("G002")).toEqual(["INVITE@0"]);
+    expect(await s.guestLog("G003")).toEqual(["INVITE@0"]);
+    expect(await s.guestLog("G004")).toEqual(["INVITE@0", "CLARIFY@5", "ACK@20"]);
+    const ack = (await s.outbound()).find((o) => o.type === "ACK" && o.guestId === "G001")!;
+    expect(ack.subject).toBe("[EV-T] Thank you - your RSVP for Test Dinner");
+    expect(ack.body).toContain(
+      "we have you down for 2 people. Seats are confirmed when RSVPs close at Tue 1 Dec 2026, 11:30 AM IST.",
+    );
+    expect(ack.inReplyTo).toBe((await s.guest("G001")).inviteMessageId);
+    await s.assertFamilyA();
+  });
+
+  it("F-01 a changed party size is acknowledged again; nothing after close; golden report unchanged", async () => {
+    s = await Scenario.create(on);
+    await s.uploadSpec({ guests: guestsN(1), events: [defaultEvent()] });
+    await s.reply(2, "G001", "yes", att(0));
+    await s.reply(30, "G001", "adding my wife", att(1));
+    await s.reply(95, "G001", "and my son", att(2));
+    await s.runUntil(96);
+    expect(await s.guestLog("G001")).toEqual(["INVITE@0", "ACK@2", "ACK@30"]);
+    expect(await s.report()).toContain("G001 | ATTENDING | 2");
+    await s.assertFamilyA();
+    await s.close();
+    s = await Scenario.create(on);
+    await goldenScenario(s);
+    await s.runUntil(91);
+    expect(await s.report()).toBe(GOLDEN_REPORT);
+    expect((await s.outbound()).filter((o) => o.type === "ACK").map((o) => o.guestId)).toEqual([
+      "G001",
+      "G003",
+      "G006",
+      "G005",
+      "G008",
+    ]);
+    await s.assertFamilyA();
+  });
+
+  it("X-30 bots: Auto-Submitted auto-generated replies are read as RSVPs; only auto-replied is out-of-office", async () => {
+    s = await Scenario.create(on);
+    await s.uploadSpec({ guests: guestsN(2), events: [defaultEvent()] });
+    await s.reply(2, "G001", "Yes, attending with one guest", att(1), {
+      headers: { "Auto-Submitted": "auto-generated", Precedence: "bulk" },
+    });
+    await s.reply(3, "G002", "I am out of the office", undefined, {
+      headers: { "Auto-Submitted": "auto-replied" },
+    });
+    await s.runUntil(91);
+    expect(await s.report()).toMatch(/G001 \| ATTENDING \| 2\nG002 \| NO_REPLY \| 0/);
+    await s.assertFamilyA();
   });
 });

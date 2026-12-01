@@ -157,6 +157,18 @@ function intEnv(name: string, fallback: number): number {
   return Number.isInteger(n) && n > 0 ? n : fallback;
 }
 
+/** FEATURES env var, e.g. "F01_ACK,F03_CONFIRM", switches spec features on in a deployment. */
+function envFlags(): Partial<FeatureFlags> {
+  const out: Partial<FeatureFlags> = {};
+  for (const name of (process.env.FEATURES ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)) {
+    if (name in DEFAULT_FLAGS) (out as Record<string, boolean>)[name] = true;
+  }
+  return out;
+}
+
 /** Runtime config: spec defaults plus the operational caps from the environment. */
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   return {
@@ -164,6 +176,6 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     MAX_EMAILS_PER_DAY: intEnv("MAX_EMAILS_PER_DAY", DEFAULT_CONFIG.MAX_EMAILS_PER_DAY),
     MAX_GUESTS_PER_EVENT: intEnv("MAX_GUESTS_PER_EVENT", DEFAULT_CONFIG.MAX_GUESTS_PER_EVENT),
     ...overrides,
-    flags: { ...DEFAULT_FLAGS, ...(overrides.flags ?? {}) },
+    flags: { ...DEFAULT_FLAGS, ...envFlags(), ...(overrides.flags ?? {}) },
   };
 }

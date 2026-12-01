@@ -181,3 +181,16 @@ export function stillUnclearNotice(
     ].join("\n"),
   };
 }
+
+/** F-01 RSVP acknowledgement (only after an applied ATTENDING reply; never to declined/opted-out guests). */
+export function ackEmail(ev: EventInfo, guestName: string, partySize: number): Rendered {
+  const subject = `[${ev.eventId}] Thank you - your RSVP for ${ev.eventName}`;
+  const text = [
+    `Hi ${firstName(guestName)}, thanks, we have you down for ${partySize} ${partySize === 1 ? "person" : "people"}. Seats are confirmed when RSVPs close at ${formatIST(ev.closeAt)}.`,
+    "",
+    "If anything changes, just reply to this email.",
+    "",
+    "- Basil & Brass Events",
+  ].join("\n");
+  return { subject, text, html: htmlWrap("Thank you for your reply", text) };
+}

@@ -23,5 +23,7 @@ export const MIGRATION_STATEMENTS: string[] = [
   "CREATE UNIQUE INDEX \"outbound_idem\" ON \"outbound\" USING btree (\"idempotency_key\");",
   "CREATE INDEX \"outbound_run\" ON \"outbound\" USING btree (\"run_id\");",
   "CREATE INDEX \"outbound_msgid\" ON \"outbound\" USING btree (\"message_id\");",
-  "CREATE INDEX \"outbound_sent_at\" ON \"outbound\" USING btree (\"sent_at\");"
+  "CREATE INDEX \"outbound_sent_at\" ON \"outbound\" USING btree (\"sent_at\");",
+  "ALTER TABLE \"guests\" ADD COLUMN \"ack_pending\" boolean DEFAULT false NOT NULL;",
+  "ALTER TABLE \"guests\" ADD COLUMN \"acks_sent\" integer DEFAULT 0 NOT NULL;"
 ];

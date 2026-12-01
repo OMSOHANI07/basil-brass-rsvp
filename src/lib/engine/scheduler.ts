@@ -18,6 +18,7 @@ import {
 } from "../mail/inbound";
 import { send } from "../mail/guard";
 import {
+  ackEmail,
   clarifyEmail,
   inviteEmail,
   reminderEmail,
@@ -348,6 +349,55 @@ export async function processInbound(ctx: Ctx, run: EventRow): Promise<number> {
 }
 
 // ---------------------------------------------------------------- clarifications (CLR-01..CLR-09)
+/** F-01: acknowledge each applied ATTENDING reply once (before close; guard blocks suppressed guests). */
+export async function sendAcks(ctx: Ctx, run: EventRow): Promise<number> {
+  if (!ctx.config.flags.F01_ACK) return 0;
+  const now = ctx.clock.now();
+  if (!run.closeAt || now >= run.closeAt) return 0;
+  const due = await ctx.db
+    .select()
+    .from(guests)
+    .where(and(eq(guests.runId, run.runId), eq(guests.ackPending, true)))
+    .orderBy(asc(guests.rosterIndex));
+  let sent = 0;
+  for (const g of due) {
+    const n = g.acksSent + 1;
+    const out = await send(
+      ctx,
+      { kind: "event", run },
+      {
+        to: g.emailNorm,
+        recipient: { kind: "guest", guestId: g.guestId },
+        type: "ACK",
+        seq: n,
+        ...ackEmail(ev(run), g.name, 1 + (g.plusOnes ?? 0)),
+        precheck: (_tx, fresh) => !!fresh && fresh.ackPending && fresh.state === "ATTENDING_INTENT",
+        onSent: async (tx, at) => {
+          const [fresh] = await tx
+            .select()
+            .from(guests)
+            .where(and(eq(guests.runId, g.runId), eq(guests.guestId, g.guestId)));
+          await updateGuest(
+            tx,
+            fresh,
+            { ackPending: false, acksSent: n, lastEmailAt: at },
+            `ACK ${n} sent`,
+            at,
+          );
+        },
+      },
+    );
+    if (out === "sent") sent++;
+    if (out === "suppressed" || out === "skipped" || out === "failed") {
+      await ctx.db
+        .update(guests)
+        .set({ ackPending: false })
+        .where(and(eq(guests.runId, g.runId), eq(guests.guestId, g.guestId)));
+    }
+  }
+  return sent;
+}
+
 export async function sendClarifications(ctx: Ctx, run: EventRow): Promise<number> {
   const now = ctx.clock.now();
   if (!run.closeAt || now >= run.closeAt) return 0; // CLR-09
@@ -499,6 +549,7 @@ export async function runEvent(
     let sent = await sendInvites(ctx, run);
     run = await load();
     const processed = await processInbound(ctx, run);
+    sent += await sendAcks(ctx, run);
     sent += await sendClarifications(ctx, run);
     sent += await sendReminders(ctx, run);
     await flushNotices(ctx, run);

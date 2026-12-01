@@ -120,6 +120,9 @@ export const guests = pgTable(
     replyToken: text("reply_token").notNull(),
     lastReplyText: text("last_reply_text"),
     llmFailed: boolean("llm_failed").notNull().default(false),
+    /** F-01: an acknowledgement is due for the latest applied ATTENDING reply. */
+    ackPending: boolean("ack_pending").notNull().default(false),
+    acksSent: integer("acks_sent").notNull().default(0),
   },
   (t) => [
     primaryKey({ columns: [t.runId, t.guestId] }),

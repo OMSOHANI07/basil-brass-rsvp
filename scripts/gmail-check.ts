@@ -1,6 +1,5 @@
 /**
- * Verifies Gmail credentials before going live: SMTP login, IMAP login, and one test email sent to the
- * account's OWN plus-address (nobody else is emailed). Reads GMAIL_USER / GMAIL_APP_PASSWORD from the
+ * Verifies Gmail credentials before going live: SMTP login and IMAP login only. Sends no email at all. Reads GMAIL_USER / GMAIL_APP_PASSWORD from the
  * environment or .env.local. Usage: pnpm gmail:check
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -44,15 +43,7 @@ async function main() {
   console.log(
     `IMAP login: OK (${status ? status.messages : "?"} messages in INBOX, nothing was changed)`,
   );
-  const [local, domain] = user.split("@");
-  const to = `${local}+bbtest@${domain}`;
-  await smtp.sendMail({
-    from: { name: "Basil & Brass Events", address: user },
-    to,
-    subject: "[BB-TEST] Gmail connection check",
-    text: "This is a test from the Basil & Brass RSVP system. Plus-addressing works if this arrived in your inbox.",
-  });
-  console.log(`Test email sent to ${to} — check your inbox.`);
+  console.log("Gmail is ready. No email was sent by this check.");
 }
 main().catch((e) => {
   console.error("Gmail check FAILED:", e instanceof Error ? e.message : e);

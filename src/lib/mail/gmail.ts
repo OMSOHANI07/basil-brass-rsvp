@@ -49,10 +49,6 @@ export class GmailTransport implements MailTransport {
         messageId: m.messageId,
         inReplyTo: m.inReplyTo,
         references: m.references,
-        headers: {
-          "Auto-Submitted": "auto-generated",
-          "X-Auto-Response-Suppress": "OOF, AutoReply",
-        },
       });
     } catch (e) {
       const code = (e as { responseCode?: number }).responseCode;
