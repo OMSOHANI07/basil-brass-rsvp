@@ -156,7 +156,7 @@ export function Hero() {
         </motion.div>
         <motion.h1
           className="font-display text-[3.2rem] leading-[0.98] sm:text-7xl"
-          initial={reduce ? false : { opacity: 0, y: 18 }}
+          initial={reduce ? false : { y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.1 }}
         >
@@ -166,7 +166,7 @@ export function Hero() {
         </motion.h1>
         <motion.p
           className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft"
-          initial={reduce ? false : { opacity: 0, y: 14 }}
+          initial={reduce ? false : { y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ type: "spring", stiffness: 70, damping: 18, delay: 0.25 }}
         >
