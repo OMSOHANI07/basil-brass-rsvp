@@ -44,13 +44,17 @@ export function allocate(parties: Party[], capacity: number): { result: Map<stri
       free = 0;
     }
   }
+  const headcount = checkInvariants(result, capacity);
+  return { result, free, headcount };
+}
+
+/** CAP-02 / X-64 and CAP-08 / E-A17 assertions over an allocation result; returns the headcount. */
+export function checkInvariants(result: Map<string, Allocation>, capacity: number): number {
   const headcount = [...result.values()].reduce((s, r) => s + r.seats, 0);
-  // CAP-02 / X-64
   if (headcount > capacity) throw new CapacityViolationError(`headcount ${headcount} exceeds capacity ${capacity}`);
-  // CAP-08 / E-A17
   const anyWaitlisted = [...result.values()].some((r) => r.status === "WAITLISTED" || r.waitlistedPlusOnes > 0);
   if (anyWaitlisted && headcount !== capacity) {
     throw new CapacityViolationError(`seats left empty (${headcount}/${capacity}) while someone is waitlisted`);
   }
-  return { result, free, headcount };
+  return headcount;
 }

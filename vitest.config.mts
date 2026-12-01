@@ -13,7 +13,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/lib/**"],
       exclude: ["src/lib/mail/gmail.ts", "src/lib/interpret/gemini.ts", "src/lib/store/db.ts", "src/lib/runtime.ts"],
-      reporter: ["text-summary", "json-summary", "html"],
+      reporter: ["text-summary", "json-summary", "json", "html"],
       thresholds: {
         lines: 90,
         "src/lib/mail/guard.ts": { lines: 100 },

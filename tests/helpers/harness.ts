@@ -76,7 +76,12 @@ export class Scenario {
     const s = new Scenario(cfg);
     const d = db ?? (await createPgliteDb());
     s.db = d.db;
-    s.close = d.close;
+    let closed = false;
+    s.close = async () => {
+      if (closed) return;
+      closed = true;
+      await d.close();
+    };
     s.ctx = {
       db: s.db,
       clock: s.clock,
