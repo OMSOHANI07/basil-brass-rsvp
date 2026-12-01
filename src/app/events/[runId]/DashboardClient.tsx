@@ -257,14 +257,6 @@ export function DashboardClient({
               <FileText size={15} /> Final report
             </Link>
           )}
-          {r.mailMode === "simulation" && !closed && (
-            <Link
-              href={`/simulation?run=${runId}`}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--hairline-strong)] px-5 py-2.5 text-sm"
-            >
-              Reply as a guest
-            </Link>
-          )}
         </div>
       </header>
 

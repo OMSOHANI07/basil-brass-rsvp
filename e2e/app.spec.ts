@@ -9,7 +9,10 @@ test.describe.serial("Basil & Brass UI", () => {
   test("landing: hero, nav and keyboard access", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: /Every seat/ })).toBeVisible();
-    for (const l of ["Home", "Upload", "Dashboard", "History", "Simulation"])
+    await expect(
+      page.getByRole("navigation").getByRole("link", { name: "Simulation" }),
+    ).toHaveCount(0);
+    for (const l of ["Home", "Upload", "Dashboard", "History"])
       await expect(
         page.getByRole("navigation").getByRole("link", { name: l, exact: true }),
       ).toBeVisible();
@@ -50,20 +53,22 @@ test.describe.serial("Basil & Brass UI", () => {
     await expect(page.getByText(/You're invited: Client Dinner/).first()).toBeVisible();
   });
 
-  test("simulation console: reply as a guest, watch the state change, fast-forward to close", async ({
+  test("guest replies update the live dashboard; at close the report is on the menu card", async ({
     page,
+    request,
   }) => {
-    await page.goto(`/simulation?run=${runId}`);
-    await page.getByRole("button", { name: /G001\s+Asha/ }).click();
-    await page.getByPlaceholder(/Type the guest's reply/).fill("yes");
-    await page.getByRole("button", { name: /Deliver reply/ }).click();
-    await expect(page.getByText("ATTENDING_INTENT")).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: /G002\s+Rahul/ }).click();
-    await page.getByPlaceholder(/Type the guest's reply/).fill("no");
-    await page.getByRole("button", { name: /Deliver reply/ }).click();
-    await expect(page.getByText("DECLINED", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: /To close/ }).click();
-    await expect(page.getByText("RSVPs are closed.")).toBeVisible({ timeout: 60_000 });
+    for (const [guestId, text] of [
+      ["G001", "yes"],
+      ["G002", "no"],
+    ]) {
+      const r = await request.post("/api/sim/reply", { data: { runId, guestId, text } });
+      expect(r.ok()).toBe(true);
+    }
+    await page.goto(`/events/${runId}`);
+    await expect(page.getByText("Attending", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Declined", { exact: true }).first()).toBeVisible();
+    const ff = await request.post("/api/sim/fast-forward", { data: { runId, minutes: 120 } });
+    expect(ff.ok()).toBe(true);
     await page.goto(`/events/${runId}/report`);
     await expect(page.getByLabel("Final report text")).toContainText("G001 | ATTENDING | 1");
     await expect(page.getByLabel("Final report text")).toContainText("G002 | DECLINED | 0");

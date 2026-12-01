@@ -60,6 +60,34 @@ export class GmailTransport implements MailTransport {
       throw new TransientSendError(code ? `SMTP ${code}` : "SMTP error");
     }
   }
+  /**
+   * RSVP traffic = sent to one of our plus-addresses, a reply in one of our threads (our Message-IDs), or a
+   * delivery failure notice. Everything else in the mailbox is left alone (and stays unread).
+   */
+  isRsvpTraffic(
+    env:
+      | {
+          to?: { address?: string }[];
+          cc?: { address?: string }[];
+          from?: { address?: string }[];
+          inReplyTo?: string;
+          subject?: string;
+        }
+      | undefined,
+    rawHeaders: string,
+  ): boolean {
+    const plus = `${this.local}+`.toLowerCase();
+    const addrs = [...(env?.to ?? []), ...(env?.cc ?? [])].map((a) =>
+      (a.address ?? "").toLowerCase(),
+    );
+    if (addrs.some((a) => a.startsWith(plus))) return true;
+    if (rawHeaders.toLowerCase().includes(plus)) return true;
+    const ourId = /<[0-9a-f]{24}\.[0-9a-f]{8}@/i;
+    if (ourId.test(env?.inReplyTo ?? "") || ourId.test(rawHeaders)) return true;
+    const from = (env?.from?.[0]?.address ?? "").toLowerCase();
+    return /^(mailer-daemon|postmaster)@/.test(from);
+  }
+
   async fetchInbound(): Promise<IncomingMail[]> {
     const client = new ImapFlow({
       host: "imap.gmail.com",
@@ -73,7 +101,18 @@ export class GmailTransport implements MailTransport {
     const lock = await client.getMailboxLock("INBOX");
     try {
       const uids = (await client.search({ seen: false }, { uid: true })) || [];
-      for (const uid of uids.slice(0, 200)) {
+      // Only RSVP traffic is read and marked as read; the owner's other unread mail is never touched.
+      const ours: number[] = [];
+      const scan = uids.length ? uids.slice(-500).join(",") : null;
+      if (scan)
+        for await (const m of client.fetch(
+          scan,
+          { envelope: true, headers: ["references", "delivered-to", "x-original-to"] },
+          { uid: true },
+        )) {
+          if (this.isRsvpTraffic(m.envelope, m.headers?.toString("utf8") ?? "")) ours.push(m.uid);
+        }
+      for (const uid of ours.slice(0, 200)) {
         const msg = await client.fetchOne(
           String(uid),
           { source: true, internalDate: true },

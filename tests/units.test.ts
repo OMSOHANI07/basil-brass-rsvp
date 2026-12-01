@@ -613,3 +613,44 @@ describe("simulation console, rate limits and dashboard (F-16, F-04)", () => {
     await s.assertFamilyA();
   });
 });
+
+describe("Gmail inbox filter (owner's other mail is never touched)", () => {
+  it("OUT-07 RPL-06 only plus-address mail, replies in our threads and bounces count as RSVP traffic", async () => {
+    const { GmailTransport } = await import("@/lib/mail/gmail");
+    const g = new GmailTransport("host.user@school.test", "x");
+    expect(g.replyAddress("abcd1234.g001.ffffffff")).toBe(
+      "host.user+abcd1234.g001.ffffffff@school.test",
+    );
+    expect(
+      g.isRsvpTraffic({ to: [{ address: "host.user+abcd1234.g001.ffffffff@school.test" }] }, ""),
+    ).toBe(true);
+    expect(
+      g.isRsvpTraffic(
+        {
+          to: [{ address: "host.user@school.test" }],
+          inReplyTo: "<0123456789abcdef01234567.abcd1234@school.test>",
+        },
+        "",
+      ),
+    ).toBe(true);
+    expect(
+      g.isRsvpTraffic(
+        {
+          to: [{ address: "host.user@school.test" }],
+          from: [{ address: "mailer-daemon@googlemail.com" }],
+        },
+        "",
+      ),
+    ).toBe(true);
+    expect(
+      g.isRsvpTraffic(
+        {
+          to: [{ address: "host.user@school.test" }],
+          from: [{ address: "teacher@school.test" }],
+          subject: "Assignment",
+        },
+        "",
+      ),
+    ).toBe(false);
+  });
+});

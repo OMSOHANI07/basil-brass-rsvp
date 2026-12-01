@@ -4,14 +4,13 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function Nav({ simulation }: { simulation: boolean }) {
+export function Nav() {
   const path = usePathname();
   const links = [
     { href: "/", label: "Home" },
     { href: "/upload", label: "Upload" },
     { href: "/events", label: "Dashboard" },
     { href: "/history", label: "History" },
-    ...(simulation ? [{ href: "/simulation", label: "Simulation" }] : []),
   ];
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   return (

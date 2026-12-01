@@ -40,7 +40,7 @@ export function UploadClient() {
       body: fd,
     });
     const body = (await res.json()) as UploadResponse & { message?: string };
-    if (res.status === 429 || res.status === 413 || res.status === 400)
+    if (res.status === 429 || res.status === 413 || res.status === 400 || res.status === 503)
       throw new Error(body.message ?? "Upload failed");
     return body;
   };

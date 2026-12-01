@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { Nav } from "@/components/Nav";
-import { mailMode } from "@/lib/runtime";
 import "./globals.css";
 
 const display = Cormorant_Garamond({
@@ -48,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        <Nav simulation={mailMode() === "simulation"} />
+        <Nav />
         <main id="main" className="relative">
           {children}
         </main>

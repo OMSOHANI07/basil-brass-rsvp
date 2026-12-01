@@ -26,6 +26,11 @@ export function mailMode(): "simulation" | "gmail" {
     : "simulation";
 }
 
+/** MAIL_MODE=gmail was requested but GMAIL_USER / GMAIL_APP_PASSWORD are missing: refuse to start events. */
+export function emailMisconfigured(): boolean {
+  return process.env.MAIL_MODE === "gmail" && mailMode() !== "gmail";
+}
+
 let transport: MailTransport | null = null;
 
 export async function getCtx(): Promise<Ctx> {
@@ -33,7 +38,10 @@ export async function getCtx(): Promise<Ctx> {
   if (!transport) {
     transport =
       mailMode() === "gmail"
-        ? new GmailTransport(process.env.GMAIL_USER!, process.env.GMAIL_APP_PASSWORD!)
+        ? new GmailTransport(
+            process.env.GMAIL_USER!,
+            process.env.GMAIL_APP_PASSWORD!.replace(/\s+/g, ""),
+          )
         : new SimulationTransport();
   }
   const key = process.env.GEMINI_API_KEY;

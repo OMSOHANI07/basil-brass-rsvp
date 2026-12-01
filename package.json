@@ -21,7 +21,8 @@
     "eval": "tsx evals/run.ts",
     "sim": "tsx sim/run.ts",
     "secrets:scan": "node scripts/secret-scan.mjs",
-    "traceability": "tsx scripts/traceability.ts"
+    "traceability": "tsx scripts/traceability.ts",
+    "gmail:check": "tsx scripts/gmail-check.ts"
   },
   "dependencies": {
     "@google/genai": "3.6.1",
